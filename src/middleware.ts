@@ -1,30 +1,39 @@
-import { withAuth } from "next-auth/middleware";
-import { NextResponse } from "next/server";
-import { hasStaffPermission } from "@/lib/auth-guard";
+import { getToken } from "next-auth/jwt";
+import { NextRequest, NextResponse } from "next/server";
 
-export default withAuth(
-    function middleware(req) {
-        const token = req.nextauth.token;
+const STAFF_ROLES = ["admin", "officer_training", "officer_test", "officer_registrar"];
+
+function hasStaffRole(userRole?: string | null): boolean {
+    if (!userRole) return false;
+    return userRole
+        .split(",")
+        .map((r) => r.trim())
+        .some((r) => STAFF_ROLES.includes(r));
+}
+
+export async function middleware(req: NextRequest) {
+    try {
+        const token = await getToken({
+            req,
+            secret: process.env.NEXTAUTH_SECRET || (process.env.NODE_ENV === "production" ? undefined : "your-secret-key-for-dev"),
+        });
+
         if (!token || (token as { expired?: boolean }).expired) {
-            return NextResponse.redirect(new URL("/login/admin", req.url));
+            const loginUrl = new URL("/login/admin", req.url);
+            return NextResponse.redirect(loginUrl);
         }
 
         const role = (token.role as string | undefined) ?? null;
-        if (!hasStaffPermission(role)) {
+        if (!hasStaffRole(role)) {
             return NextResponse.redirect(new URL("/", req.url));
         }
 
         return NextResponse.next();
-    },
-    {
-        callbacks: {
-            authorized: ({ token }) => Boolean(token && !(token as { expired?: boolean }).expired),
-        },
-        pages: {
-            signIn: "/login/admin",
-        },
+    } catch (error) {
+        console.error("[Middleware Error]:", error);
+        return NextResponse.redirect(new URL("/login/admin", req.url));
     }
-);
+}
 
 export const config = {
     matcher: ["/admin/:path*"],
