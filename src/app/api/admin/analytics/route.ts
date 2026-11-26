@@ -1,8 +1,12 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { checkStaffAuth } from "@/lib/auth-guard";
 
 export async function GET() {
     try {
+        const { errorResponse } = await checkStaffAuth();
+        if (errorResponse) return errorResponse;
+
         // 1. Total counts and status breakdown
         const totalBookings = await prisma.queueBooking.count();
         const completedBookings = await prisma.queueBooking.count({ where: { status: "completed" } });

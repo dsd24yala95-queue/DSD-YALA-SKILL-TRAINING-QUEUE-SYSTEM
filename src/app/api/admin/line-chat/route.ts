@@ -1,9 +1,13 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { checkStaffAuth } from "@/lib/auth-guard";
 
 // ===== GET: Fetch Active Conversations & Chat History =====
 export async function GET(req: Request) {
     try {
+        const { errorResponse } = await checkStaffAuth();
+        if (errorResponse) return errorResponse;
+
         const { searchParams } = new URL(req.url);
         const sessionId = searchParams.get("sessionId");
 
@@ -76,6 +80,9 @@ export async function GET(req: Request) {
 // ===== POST: Send Admin Reply Message to LINE =====
 export async function POST(req: Request) {
     try {
+        const { errorResponse } = await checkStaffAuth();
+        if (errorResponse) return errorResponse;
+
         const body = await req.json();
         const { sessionId, message, adminName } = body;
 

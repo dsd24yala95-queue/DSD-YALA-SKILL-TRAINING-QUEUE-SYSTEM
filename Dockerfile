@@ -20,8 +20,7 @@ COPY . .
 
 ENV NEXT_TELEMETRY_DISABLED=1
 
-# Generate Prisma Client & Build Next.js app
-RUN npx prisma generate
+# Build Next.js app (package.json build script runs prisma generate && next build)
 RUN npm run build
 
 # Step 3: Runner
@@ -42,8 +41,6 @@ COPY --from=builder --chown=nextjs:nodejs /app/.next/static ./.next/static
 COPY --from=builder --chown=nextjs:nodejs /app/prisma ./prisma
 COPY --from=builder --chown=nextjs:nodejs /app/node_modules/.prisma ./node_modules/.prisma
 COPY --from=builder --chown=nextjs:nodejs /app/node_modules/@prisma ./node_modules/@prisma
-
-RUN chown -R nextjs:nodejs /app/prisma && chmod -R 777 /app/prisma
 
 USER nextjs
 

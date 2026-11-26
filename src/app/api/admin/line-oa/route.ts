@@ -1,10 +1,14 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { pushMessage, generateMessageTemplate, getLineQuotaInfo } from "@/lib/services/line-service";
+import { checkStaffAuth } from "@/lib/auth-guard";
 
 // ===== GET: Fetch LINE OA Dashboard Data =====
 export async function GET() {
     try {
+        const { errorResponse } = await checkStaffAuth();
+        if (errorResponse) return errorResponse;
+
         // 1. Stats: Total members vs linked
         const totalMembers = await prisma.user.count({ where: { role: "member" } });
         const linkedMembers = await prisma.user.count({
@@ -94,6 +98,9 @@ export async function GET() {
 // ===== POST: Broadcast Message =====
 export async function POST(req: Request) {
     try {
+        const { errorResponse } = await checkStaffAuth();
+        if (errorResponse) return errorResponse;
+
         const body = await req.json();
         const { action, target, template, message, title } = body;
 
@@ -280,6 +287,9 @@ export async function POST(req: Request) {
 // ===== PUT: Update Auto-Reply Settings =====
 export async function PUT(req: Request) {
     try {
+        const { errorResponse } = await checkStaffAuth();
+        if (errorResponse) return errorResponse;
+
         const body = await req.json();
         const { autoReplySettings } = body;
 
@@ -303,6 +313,9 @@ export async function PUT(req: Request) {
 // ===== DELETE: Unlink LINE User ID =====
 export async function DELETE(req: Request) {
     try {
+        const { errorResponse } = await checkStaffAuth();
+        if (errorResponse) return errorResponse;
+
         const body = await req.json();
         const { userId } = body;
 

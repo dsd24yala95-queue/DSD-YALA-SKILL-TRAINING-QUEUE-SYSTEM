@@ -9,10 +9,15 @@ export async function POST(req: Request) {
         const channelSecret = process.env.LINE_CHANNEL_SECRET;
         const accessToken = process.env.LINE_CHANNEL_ACCESS_TOKEN;
 
-        // Verify Signature (if channel secret is configured)
-        if (channelSecret && signature) {
+        // Verify Signature (always enforce when channel secret is configured)
+        if (channelSecret) {
+            if (!signature) {
+                return NextResponse.json({ error: "Missing signature" }, { status: 401 });
+            }
             const hash = crypto.createHmac("SHA256", channelSecret).update(bodyText).digest("base64");
-            if (hash !== signature) {
+            const hashBuf = Buffer.from(hash, "utf8");
+            const sigBuf = Buffer.from(signature, "utf8");
+            if (hashBuf.length !== sigBuf.length || !crypto.timingSafeEqual(hashBuf, sigBuf)) {
                 return NextResponse.json({ error: "Invalid signature" }, { status: 401 });
             }
         }

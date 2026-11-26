@@ -8,28 +8,27 @@ export async function GET() {
         const { errorResponse } = await checkStaffAuth();
         if (errorResponse) return errorResponse;
 
-        // Auto-sync existing linked Users into LineChatSession
+        // Sync any missing linked Users into LineChatSession in a single batch query
         const linkedUsers = await prisma.user.findMany({
-            where: { lineUserId: { not: null } }
+            where: { lineUserId: { not: null } },
+            select: { lineUserId: true, fullName: true, phoneNumber: true }
         });
 
-        for (const u of linkedUsers) {
-            if (u.lineUserId) {
-                await prisma.lineChatSession.upsert({
-                    where: { lineUserId: u.lineUserId },
-                    update: {
-                        userName: u.fullName || "ผู้ใช้งาน",
-                        userPhone: u.phoneNumber,
-                    },
-                    create: {
-                        lineUserId: u.lineUserId,
-                        userName: u.fullName || "ผู้ใช้งาน",
-                        userPhone: u.phoneNumber,
-                        lastMessage: "ผูกบัญชี LINE แล้ว",
-                        status: "active"
-                    }
-                });
-            }
+        const toCreate = linkedUsers
+            .filter((u): u is { lineUserId: string; fullName: string | null; phoneNumber: string | null } => Boolean(u.lineUserId))
+            .map((u) => ({
+                lineUserId: u.lineUserId,
+                userName: u.fullName || "ผู้ใช้งาน",
+                userPhone: u.phoneNumber,
+                lastMessage: "ผูกบัญชี LINE แล้ว",
+                status: "active"
+            }));
+
+        if (toCreate.length > 0) {
+            await prisma.lineChatSession.createMany({
+                data: toCreate,
+                skipDuplicates: true
+            });
         }
 
         const sessions = await prisma.lineChatSession.findMany({

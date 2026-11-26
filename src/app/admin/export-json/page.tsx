@@ -26,6 +26,7 @@ export default function AdminExportJsonPage() {
     const [totalMembers, setTotalMembers] = useState<number>(0);
     const [loading, setLoading] = useState(true);
     const [activeTab, setActiveTab] = useState<"training" | "test" | "all">("training");
+    const [exportSchema, setExportSchema] = useState<"jsonobj" | "datacenter">("jsonobj");
     const [searchQuery, setSearchQuery] = useState("");
     const [downloadingId, setDownloadingId] = useState<string | null>(null);
 
@@ -123,9 +124,11 @@ export default function AdminExportJsonPage() {
     // Handle Download JSON or CSV
     const handleDownload = async (
         item: { id: string; name: string; type: string } | null,
-        format: "json" | "csv" = "json"
+        format: "json" | "csv" = "json",
+        schemaOverride?: "jsonobj" | "datacenter" | "courseobj"
     ) => {
-        const downloadKey = item ? `${item.id}_${format}` : `all_${format}`;
+        const activeSchema = schemaOverride || exportSchema;
+        const downloadKey = item ? `${item.id}_${format}_${activeSchema}` : `all_${format}_${activeSchema}`;
         setDownloadingId(downloadKey);
         const toastId = toast.loading(
             `กำลังสร้างไฟล์ ${format.toUpperCase()} (${item ? item.name : "สมาชิกทั้งหมด"})...`
@@ -141,9 +144,11 @@ export default function AdminExportJsonPage() {
                 params.set("courseName", "DSD_YALA_ALL_MEMBERS");
                 params.set("mode", "all");
             }
+            params.set("schema", exportSchema);
             if (format === "csv") {
                 params.set("format", "csv");
             }
+            params.set("schema", activeSchema);
 
             const res = await fetch(`/api/admin/export-json?${params.toString()}`);
             if (!res.ok) {
@@ -200,6 +205,7 @@ export default function AdminExportJsonPage() {
                 params.set("courseName", "DSD_YALA_ALL_MEMBERS");
                 params.set("mode", "all");
             }
+            params.set("schema", exportSchema);
 
             const res = await fetch(`/api/admin/export-json?${params.toString()}`);
             if (!res.ok) {
@@ -381,6 +387,32 @@ export default function AdminExportJsonPage() {
                     </button>
                 </div>
 
+                {/* Schema Selector */}
+                <div className="flex items-center gap-1.5 bg-slate-100 p-1 rounded-2xl shrink-0">
+                    <button
+                        onClick={() => setExportSchema("jsonobj")}
+                        className={`px-3 py-1.5 rounded-xl text-[11px] font-bold transition-all ${
+                            exportSchema === "jsonobj"
+                                ? "bg-white text-indigo-600 shadow-sm"
+                                : "text-slate-600 hover:text-slate-900"
+                        }`}
+                        title="โครงสร้าง 50 ฟิลด์มาตรฐานโปรแกรม registerDsd (.exe)"
+                    >
+                        50 ฟิลด์ (jsonobj)
+                    </button>
+                    <button
+                        onClick={() => setExportSchema("datacenter")}
+                        className={`px-3 py-1.5 rounded-xl text-[11px] font-bold transition-all ${
+                            exportSchema === "datacenter"
+                                ? "bg-white text-emerald-600 shadow-sm"
+                                : "text-slate-600 hover:text-slate-900"
+                        }`}
+                        title="โครงสร้าง 13 ฟิลด์สำหรับอัปโหลดขึ้น datacenter.dsd.go.th"
+                    >
+                        Data Center (13 ฟิลด์)
+                    </button>
+                </div>
+
                 {/* Search Input (For training and test tabs) */}
                 {activeTab !== "all" && (
                     <div className="relative flex-1 max-w-md">
@@ -548,6 +580,15 @@ export default function AdminExportJsonPage() {
                                     </button>
 
                                     <div className="flex items-center gap-1.5">
+                                        <button
+                                            onClick={() => handleDownload(item, "json", "courseobj")}
+                                            disabled={downloadingId === `${item.id}_json_courseobj`}
+                                            className="px-2.5 py-1.5 bg-amber-50 hover:bg-amber-100 active:scale-95 text-amber-700 border border-amber-200 rounded-xl text-[11px] font-bold transition-all flex items-center gap-1 disabled:opacity-50"
+                                            title="ดาวน์โหลดไฟล์ข้อมูลหลักสูตร (courseobj.json)"
+                                        >
+                                            <i className="fa-solid fa-book text-amber-600"></i>
+                                            courseobj
+                                        </button>
                                         <button
                                             onClick={() => handleDownload(item, "csv")}
                                             disabled={downloadingId === csvKey}

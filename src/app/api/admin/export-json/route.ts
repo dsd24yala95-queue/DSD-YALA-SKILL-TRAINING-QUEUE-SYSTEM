@@ -74,6 +74,33 @@ const DSD_FIELD_ORDER = [
 
 import { checkStaffAuth } from "@/lib/auth-guard";
 
+const PROVINCE_CODE_TO_NAME: Record<string, string> = {
+    "95": "ยะลา",
+    "94": "ปัตตานี",
+    "96": "นราธิวาส",
+    "90": "สงขลา",
+    "91": "สตูล",
+    "92": "ตรัง",
+    "93": "พัทลุง",
+    "10": "กรุงเทพมหานคร",
+};
+
+function toValidIsoDateTime(val: unknown, fallback = "0001-01-01T00:00:00"): string {
+    if (!val) return fallback;
+    const raw = String(val).trim();
+    if (!raw) return fallback;
+    const normalized = /^\d{4}-\d{2}-\d{2}$/.test(raw) ? `${raw}T00:00:00` : raw;
+    const parsed = new Date(normalized);
+    if (isNaN(parsed.getTime())) return fallback;
+    return parsed.toISOString().slice(0, 19);
+}
+
+function mapProvinceText(codeOrName: string | undefined | null): string {
+    const val = (codeOrName || "").trim();
+    if (!val) return "";
+    return PROVINCE_CODE_TO_NAME[val] || val;
+}
+
 export async function GET(req: Request) {
     try {
         const { errorResponse } = await checkStaffAuth();
@@ -84,6 +111,77 @@ export async function GET(req: Request) {
         const courseName = searchParams.get("courseName");
         const mode = searchParams.get("mode") || "training"; // "training" | "test" | "all"
         const format = searchParams.get("format"); // "json" | "csv"
+        const schema = searchParams.get("schema") || "jsonobj"; // "jsonobj" | "courseobj" | "datacenter"
+        const unitCode = searchParams.get("unitCode") || "950000000000000";
+        const unitText = searchParams.get("unitText") || "สถาบันพัฒนาฝีมือแรงงาน 24 ยะลา";
+        const trainingCode = searchParams.get("trainingCode") || (mode === "test" ? "01" : "02");
+
+        // ─── Schema: courseobj (matching C# registerDsd.courseobj) ───────────────
+        if (schema === "courseobj") {
+            let courseOutput: any = null;
+
+            if (mode === "test") {
+                const branch = courseId
+                    ? await prisma.masterBranch.findUnique({ where: { id: courseId } })
+                    : await prisma.masterBranch.findFirst({ orderBy: { createdAt: "desc" } });
+                if (branch) {
+                    courseOutput = {
+                        department: unitText,
+                        regist_training: "0",
+                        regist_testing: "1",
+                        regist_training_title: "",
+                        regist_testing_title: branch.branchName,
+                        regist_training_hours: "",
+                        regist_testing_level: branch.levels || "1",
+                        fromDate: toValidIsoDateTime(branch.Date, new Date().toISOString().slice(0, 19)),
+                        toDate: toValidIsoDateTime(branch.DateEnd || branch.Date, new Date().toISOString().slice(0, 19)),
+                        coursename: branch.branchName,
+                        generation: "1",
+                        coursetype: "ทดสอบมาตรฐาน",
+                        courseupload: false,
+                    };
+                }
+            } else {
+                const course = courseId
+                    ? await prisma.masterCourse.findUnique({ where: { id: courseId } })
+                    : await prisma.masterCourse.findFirst({ orderBy: { createdAt: "desc" } });
+                if (course) {
+                    courseOutput = {
+                        department: unitText,
+                        regist_training: "1",
+                        regist_testing: "0",
+                        regist_training_title: course.courseName,
+                        regist_testing_title: "",
+                        regist_training_hours: String((course.durationDays || 1) * 6),
+                        regist_testing_level: "",
+                        fromDate: toValidIsoDateTime(course.Date, new Date().toISOString().slice(0, 19)),
+                        toDate: toValidIsoDateTime(course.DateEnd || course.Date, new Date().toISOString().slice(0, 19)),
+                        coursename: course.courseName,
+                        generation: "1",
+                        coursetype: "ฝึกอบรม",
+                        courseupload: false,
+                    };
+                }
+            }
+
+            if (!courseOutput) {
+                return NextResponse.json({ error: "ไม่พบข้อมูลหลักสูตรหรือสาขา" }, { status: 404 });
+            }
+
+            const safeCourseName = (courseName || courseOutput.coursename || "DSD_Course")
+                .replace(/[^ก-๙a-zA-Z0-9_ ]/g, "")
+                .trim()
+                .replace(/ /g, "_");
+            const filename = `${safeCourseName}_courseobj.json`;
+
+            return new NextResponse(JSON.stringify(courseOutput, null, 0), {
+                status: 200,
+                headers: {
+                    "Content-Type": "application/json; charset=utf-8",
+                    "Content-Disposition": `attachment; filename*=UTF-8''${encodeURIComponent(filename)}`,
+                },
+            });
+        }
 
         let users: any[] = [];
 
@@ -172,11 +270,35 @@ export async function GET(req: Request) {
                 profile.profileImage = profile.profileImage.replace(/^data:image\/\w+;base64,/, "");
             }
 
-            // 4. Build the output object in strict DSD field order
+            // 4. Build the output object in the requested schema
+            if (schema === "datacenter") {
+                return {
+                    unitCode,
+                    unitText,
+                    trainingCode,
+                    course: courseName || "",
+                    id: profile.reg_citizenid || "",
+                    title: profile.reg_title || "001",
+                    firstname: profile.reg_firstname || "",
+                    lastname: profile.reg_lastname || "",
+                    provinceText: mapProvinceText(profile.reg_address_province),
+                    districtText: profile.reg_address_district || "",
+                    subdistrictText: profile.reg_address_subdistrict || "",
+                    educationCode: profile.reg_education || "",
+                    laborStatusTypeCode: profile.work_state || "0",
+                };
+            }
+
+            // Default: strict 50-field jsonobj.cs schema (with valid ISO DateTime for C# DateTime fields)
             const ordered: Record<string, any> = {};
             for (const field of DSD_FIELD_ORDER) {
-                // Use profile value; fall back to "" for any missing field
-                ordered[field] = (profile as any)[field] ?? "";
+                if (field === "reg_birth") {
+                    ordered[field] = toValidIsoDateTime((profile as any)[field], "0001-01-01T00:00:00");
+                } else if (field === "regist_date") {
+                    ordered[field] = toValidIsoDateTime((profile as any)[field], new Date().toISOString().slice(0, 19));
+                } else {
+                    ordered[field] = (profile as any)[field] ?? "";
+                }
             }
 
             return ordered;
@@ -188,12 +310,15 @@ export async function GET(req: Request) {
             : "DSD_Export";
 
         if (format === "csv") {
+            const headers = schema === "datacenter"
+                ? ["unitCode", "unitText", "trainingCode", "course", "id", "title", "firstname", "lastname", "provinceText", "districtText", "subdistrictText", "educationCode", "laborStatusTypeCode"]
+                : [...DSD_FIELD_ORDER];
             const escapeCsv = (val: any) => `"${String(val ?? "").replace(/"/g, '""')}"`;
             const csvRows: string[] = [
-                DSD_FIELD_ORDER.map(escapeCsv).join(","),
+                headers.map(escapeCsv).join(","),
             ];
             output.forEach((row: any) => {
-                csvRows.push(DSD_FIELD_ORDER.map((f) => escapeCsv(row[f])).join(","));
+                csvRows.push(headers.map((f) => escapeCsv(row[f])).join(","));
             });
 
             const csvContent = "\uFEFF" + csvRows.join("\r\n");
@@ -208,7 +333,7 @@ export async function GET(req: Request) {
             });
         }
 
-        const filename = `${safeName}.json`;
+        const filename = schema === "datacenter" ? `${safeName}_datacenter.json` : `${safeName}.json`;
 
         return new NextResponse(JSON.stringify(output, null, 0), {
             status: 200,

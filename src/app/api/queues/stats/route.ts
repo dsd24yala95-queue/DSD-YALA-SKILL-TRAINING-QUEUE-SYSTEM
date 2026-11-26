@@ -1,20 +1,17 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { getBangkokDayRange } from "@/lib/date-utils";
 
 export async function GET() {
     try {
-        const today = new Date();
-        today.setHours(0, 0, 0, 0);
-
-        const tomorrow = new Date(today);
-        tomorrow.setDate(tomorrow.getDate() + 1);
+        const { startOfDay, endOfDay } = getBangkokDayRange();
 
         const count = await prisma.queueBooking.count({
             where: { 
                 status: "checked_in",
                 bookingDate: {
-                    gte: today,
-                    lt: tomorrow
+                    gte: startOfDay,
+                    lt: endOfDay
                 }
             }
         });

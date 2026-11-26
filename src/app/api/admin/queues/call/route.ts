@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { checkStaffAuth } from "@/lib/auth-guard";
+import { getBangkokDayRange } from "@/lib/date-utils";
 
 // POST /api/admin/queues/call — Admin calls a member's queue
 export async function POST(req: Request) {
@@ -172,17 +173,14 @@ export async function POST(req: Request) {
         });
 
         if (currentBooking) {
-            const today = new Date();
-            today.setHours(0,0,0,0);
-            const tomorrow = new Date(today);
-            tomorrow.setDate(tomorrow.getDate() + 1);
+            const { startOfDay, endOfDay } = getBangkokDayRange();
 
             const nearQueueNumber = queueNumber + 5;
             
             const nearBooking = await prisma.queueBooking.findFirst({
                 where: {
                     itemId: currentBooking.itemId,
-                    bookingDate: { gte: today, lt: tomorrow },
+                    bookingDate: { gte: startOfDay, lt: endOfDay },
                     queueNumber: nearQueueNumber,
                     status: { in: ["pending", "approved", "checked_in"] }
                 },

@@ -3,23 +3,35 @@ import { prisma } from "@/lib/prisma";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth-options";
 import { STAFF_ROLES, hasStaffPermission } from "@/lib/auth-guard";
+import { getBangkokDayRange } from "@/lib/date-utils";
 
 export async function GET(req: Request) {
     try {
+        const session = await getServerSession(authOptions);
+        if (!session || !session.user) {
+            return NextResponse.json({ error: "Unauthorized — กรุณาเข้าสู่ระบบก่อนดำเนินการ" }, { status: 401 });
+        }
+
+        const isStaff = hasStaffPermission(session.user.role);
         const { searchParams } = new URL(req.url);
         const userId = searchParams.get("userId");
 
-        let bookings;
-        if (userId) {
-            bookings = await prisma.queueBooking.findMany({
+        if (!isStaff) {
+            const bookings = await prisma.queueBooking.findMany({
+                where: { userId: session.user.id },
+                orderBy: { createdAt: "desc" }
+            });
+            return NextResponse.json(bookings);
+        }
+
+        const bookings = userId
+            ? await prisma.queueBooking.findMany({
                 where: { userId },
                 orderBy: { createdAt: "desc" }
-            });
-        } else {
-            bookings = await prisma.queueBooking.findMany({
+            })
+            : await prisma.queueBooking.findMany({
                 orderBy: { createdAt: "desc" }
             });
-        }
         
         return NextResponse.json(bookings);
     } catch (error: any) {
@@ -88,18 +100,21 @@ export async function POST(req: Request) {
                 queueNumber = updatedCourse.currentQueue;
                 
             } else if (bookingType === "test") {
-                const today = new Date();
-                today.setHours(0, 0, 0, 0);
+                const branch = await tx.masterBranch.findUnique({ where: { id: itemId } });
+                if (!branch) {
+                    throw new Error("ไม่พบสาขาทดสอบนี้");
+                }
+
+                const { startOfDay, endOfDay } = getBangkokDayRange();
 
                 const count = await tx.queueBooking.count({
                     where: {
                         itemId: itemId,
-                        bookingDate: { gte: today }
+                        bookingDate: { gte: startOfDay, lt: endOfDay }
                     }
                 });
 
-                const branch = await tx.masterBranch.findUnique({ where: { id: itemId } });
-                if (branch && count >= branch.maxQueue) {
+                if (count >= branch.maxQueue) {
                     throw new Error("คิวทดสอบของวันนี้เต็มแล้ว");
                 }
                 queueNumber = count + 1;
@@ -264,13 +279,19 @@ export async function PUT(req: Request) {
                 include: { user: true }
             });
 
-            // If cancelled, decrement currentQueue
+            // If cancelled, decrement currentQueue (guard against negative values)
             if (status === "cancelled" && currentBooking.status !== "cancelled") {
                 if (currentBooking.bookingType === "training") {
-                    await tx.masterCourse.update({
+                    const course = await tx.masterCourse.findUnique({
                         where: { id: currentBooking.itemId },
-                        data: { currentQueue: { decrement: 1 } }
+                        select: { currentQueue: true }
                     });
+                    if (course && course.currentQueue > 0) {
+                        await tx.masterCourse.update({
+                            where: { id: currentBooking.itemId },
+                            data: { currentQueue: { decrement: 1 } }
+                        });
+                    }
                 }
             }
 

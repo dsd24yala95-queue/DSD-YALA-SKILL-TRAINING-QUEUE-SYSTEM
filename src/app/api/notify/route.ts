@@ -1,9 +1,13 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { pushMessage } from "@/lib/services/line-service";
+import { checkStaffAuth } from "@/lib/auth-guard";
 
 export async function POST(req: Request) {
     try {
+        const { errorResponse } = await checkStaffAuth();
+        if (errorResponse) return errorResponse;
+
         const body = await req.json();
         const { memberId, messageType, data } = body;
 

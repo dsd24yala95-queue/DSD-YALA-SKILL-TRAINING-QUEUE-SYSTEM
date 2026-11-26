@@ -25,37 +25,9 @@ export const authOptions: AuthOptions = {
                 fullName: { label: "Full Name", type: "text" },
             },
             async authorize(credentials) {
-                // 🇹🇭 Handle ThaID Login
+                // 🇹🇭 Handle ThaID Login (Disabled until real ThaID OAuth2 token verification is integrated)
                 if (credentials?.isThaID === "true") {
-                    const pid = credentials.pid || "1959900" + Math.floor(100000 + Math.random() * 900000);
-                    const fullName = credentials.fullName || "ผู้สมัครยืนยันตัวตน ThaID";
-
-                    let user = await prisma.user.findFirst({
-                        where: { idCard: pid }
-                    });
-
-                    if (!user) {
-                        user = await prisma.user.create({
-                            data: {
-                                idCard: pid,
-                                fullName: fullName,
-                                phoneNumber: null,
-                                passwordHash: "THAID_AUTH_OAUTH",
-                                role: "member",
-                            }
-                        });
-                    }
-
-                    return {
-                        id: user.id,
-                        phoneNumber: user.phoneNumber || "",
-                        email: user.email,
-                        name: user.fullName || pid,
-                        idCard: user.idCard || pid,
-                        role: user.role,
-                        department: user.department,
-                        mustChangePassword: user.mustChangePassword,
-                    };
+                    throw new Error("ระบบยืนยันตัวตน ThaID อยู่ระหว่างการเชื่อมต่อระบบจริง กรุณาเข้าสู่ระบบด้วยเบอร์โทรศัพท์");
                 }
 
                 if (!credentials?.phoneNumber) {
@@ -74,9 +46,12 @@ export const authOptions: AuthOptions = {
                     throw new Error("บัญชีของคุณถูกระงับการใช้งาน กรุณาติดต่อ Super Admin");
                 }
 
-                // สมาชิกทั่วไป (role === "member"): เข้าสู่ระบบด้วยเบอร์โทรศัพท์อย่างเดียว ไม่ต้องตรวจรหัสผ่าน
-                // เจ้าหน้าที่/ผู้ดูแลระบบ (role !== "member"): ตรวจสอบรหัสผ่านเฉพาะเมื่อล็อกอินผ่านหน้าแอดมิน
-                if (user.role !== "member" && credentials?.password) {
+                // สมาชิกทั่วไป (role === "member"): เข้าสู่ระบบด้วยเบอร์โทรศัพท์อย่างเดียว
+                // เจ้าหน้าที่/ผู้ดูแลระบบ (role !== "member"): บังคับตรวจสอบรหัสผ่านเสมอ
+                if (user.role !== "member") {
+                    if (!credentials?.password) {
+                        throw new Error("กรุณากรอกรหัสผ่านสำหรับเจ้าหน้าที่/ผู้ดูแลระบบ");
+                    }
                     const isValid = await bcrypt.compare(credentials.password, user.passwordHash);
                     if (!isValid) {
                         throw new Error("รหัสผ่านไม่ถูกต้อง");
@@ -163,5 +138,5 @@ export const authOptions: AuthOptions = {
             },
         },
     },
-    secret: process.env.NEXTAUTH_SECRET || "your-secret-key-for-dev",
+    secret: process.env.NEXTAUTH_SECRET || (process.env.NODE_ENV === "production" ? undefined : "your-secret-key-for-dev"),
 };

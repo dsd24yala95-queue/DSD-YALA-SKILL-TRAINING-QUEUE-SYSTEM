@@ -1,11 +1,17 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { getServerSession } from "next-auth";
+import { authOptions } from "@/lib/auth-options";
+import { checkStaffAuth, hasStaffPermission } from "@/lib/auth-guard";
 
-export const dynamic = "force-dynamic";
+export const dynamic = 'force-dynamic';
 
 // ─── GET: สถิติ CSAT สำหรับ Admin Analytics ─────────────────────────────────
 export async function GET(req: Request) {
     try {
+        const { errorResponse } = await checkStaffAuth();
+        if (errorResponse) return errorResponse;
+
         const { searchParams } = new URL(req.url);
         const bookingId = searchParams.get("bookingId");
 
@@ -76,14 +82,27 @@ export async function GET(req: Request) {
     }
 }
 
-// ─── POST: บันทึกคำตอบ CSAT จาก LINE Postback ───────────────────────────────
+// ─── POST: บันทึกคำตอบ CSAT ─────────────────────────────────────────────────
 export async function POST(req: Request) {
     try {
+        const session = await getServerSession(authOptions);
+        if (!session || !session.user) {
+            return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+        }
+
         const body = await req.json();
         const { bookingId, rating, comment } = body;
 
         if (!bookingId || !rating || rating < 1 || rating > 5) {
             return NextResponse.json({ error: "bookingId and rating (1-5) are required" }, { status: 400 });
+        }
+
+        const existingSurvey = await (prisma as any).csatSurvey.findUnique({ where: { bookingId } });
+        if (!existingSurvey) {
+            return NextResponse.json({ error: "Survey not found" }, { status: 404 });
+        }
+        if (existingSurvey.userId !== session.user.id && !hasStaffPermission(session.user.role)) {
+            return NextResponse.json({ error: "Forbidden" }, { status: 403 });
         }
 
         const updated = await (prisma as any).csatSurvey.update({

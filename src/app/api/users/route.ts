@@ -2,16 +2,25 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth-options";
-import { STAFF_ROLES, hasStaffPermission } from "@/lib/auth-guard";
+import { STAFF_ROLES, hasStaffPermission, isSuperAdmin } from "@/lib/auth-guard";
 import bcrypt from "bcryptjs";
 
 export async function GET(req: Request) {
     try {
+        const session = await getServerSession(authOptions);
+        if (!session || !session.user) {
+            return NextResponse.json({ error: "Unauthorized — กรุณาเข้าสู่ระบบก่อนดำเนินการ" }, { status: 401 });
+        }
+
+        const isStaff = hasStaffPermission(session.user.role);
         const { searchParams } = new URL(req.url);
         const id = searchParams.get("id");
         const role = searchParams.get("role");
 
         if (id) {
+            if (!isStaff && session.user.id !== id) {
+                return NextResponse.json({ error: "Forbidden — คุณไม่มีสิทธิ์เข้าถึงข้อมูลของผู้ใช้อื่น" }, { status: 403 });
+            }
             const user = await prisma.user.findUnique({
                 where: { id },
                 select: {
@@ -30,6 +39,10 @@ export async function GET(req: Request) {
                 }
             });
             return NextResponse.json(user);
+        }
+
+        if (!isStaff) {
+            return NextResponse.json({ error: "Forbidden — เฉพาะเจ้าหน้าที่เท่านั้น" }, { status: 403 });
         }
 
         if (role) {
@@ -108,7 +121,7 @@ export async function PUT(req: Request) {
         }
 
         // Sensitive fields can only be modified by Super Admin
-        if (session.user.role === "admin") {
+        if (isSuperAdmin(session.user.role)) {
             if (role !== undefined && STAFF_ROLES.concat("member").includes(role)) {
                 updateData.role = role;
             }

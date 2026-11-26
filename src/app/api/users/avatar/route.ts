@@ -5,6 +5,7 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth-options";
 import { prisma } from "@/lib/prisma";
 import { uploadToSupabaseBucket } from "@/lib/supabase";
+import { hasStaffPermission } from "@/lib/auth-guard";
 
 export async function POST(req: Request) {
     try {
@@ -16,6 +17,10 @@ export async function POST(req: Request) {
         const formData = await req.formData();
         const file = formData.get("file") as File | null;
         const targetUserId = (formData.get("userId") as string) || session.user.id;
+
+        if (targetUserId !== session.user.id && !hasStaffPermission(session.user.role)) {
+            return NextResponse.json({ error: "Forbidden — คุณไม่มีสิทธิ์เปลี่ยนรูปโปรไฟล์ของผู้อื่น" }, { status: 403 });
+        }
 
         if (!file) {
             return NextResponse.json({ error: "กรุณาเลือกไฟล์รูปภาพที่ต้องการอัปโหลด" }, { status: 400 });

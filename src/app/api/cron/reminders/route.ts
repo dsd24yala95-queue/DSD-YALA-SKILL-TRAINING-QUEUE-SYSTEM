@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { pushMessage } from "@/lib/services/line-service";
+import { getBangkokDayRange } from "@/lib/date-utils";
 
 // Security: Vercel / Cloud Provider sends an Authorization header with the CRON_SECRET
 export async function GET(req: Request) {
@@ -13,8 +14,7 @@ export async function GET(req: Request) {
             return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
         }
 
-        const now = new Date();
-        now.setHours(0, 0, 0, 0); // Start of today
+        const { startOfDay: now } = getBangkokDayRange();
 
         // Fetch all confirmed/approved bookings that have an appointed date
         const bookings = await prisma.queueBooking.findMany({
@@ -36,8 +36,7 @@ export async function GET(req: Request) {
             if (!booking.appointedDate) continue;
 
             const aptDate = new Date(booking.appointedDate);
-            const aptDateStart = new Date(aptDate);
-            aptDateStart.setHours(0, 0, 0, 0);
+            const { startOfDay: aptDateStart } = getBangkokDayRange(aptDate);
 
             // Calculate diff in days
             const diffTime = aptDateStart.getTime() - now.getTime();

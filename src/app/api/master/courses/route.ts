@@ -4,29 +4,28 @@ import { checkStaffAuth } from "@/lib/auth-guard";
 
 export async function GET() {
     try {
-        const courses = await prisma.masterCourse.findMany({
-            orderBy: { createdAt: "desc" }
-        });
-
-        // Compute real-time currentQueue count for each course from active bookings
-        const coursesWithCount = await Promise.all(
-            courses.map(async (c) => {
-                const count = await prisma.queueBooking.count({
-                    where: {
-                        bookingType: "training",
-                        status: { not: "cancelled" },
-                        OR: [
-                            { itemId: c.id },
-                            { itemName: { equals: c.courseName, mode: "insensitive" } }
-                        ]
-                    }
-                });
-                return {
-                    ...c,
-                    currentQueue: count
-                };
+        const [courses, bookingCounts] = await Promise.all([
+            prisma.masterCourse.findMany({
+                orderBy: { createdAt: "desc" }
+            }),
+            prisma.queueBooking.groupBy({
+                by: ["itemId"],
+                where: {
+                    bookingType: "training",
+                    status: { not: "cancelled" }
+                },
+                _count: { _all: true }
             })
+        ]);
+
+        const countMap = new Map<string, number>(
+            bookingCounts.map((b) => [b.itemId, b._count._all])
         );
+
+        const coursesWithCount = courses.map((c) => ({
+            ...c,
+            currentQueue: countMap.get(c.id) ?? 0
+        }));
 
         return NextResponse.json(coursesWithCount);
     } catch (error: any) {

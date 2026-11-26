@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { checkStaffAuth } from "@/lib/auth-guard";
+import { getBangkokDayRange } from "@/lib/date-utils";
 
 export async function POST(req: Request) {
     try {
@@ -19,42 +20,22 @@ export async function POST(req: Request) {
             return NextResponse.json({ error: "รูปแบบเลขบัตรประชาชนหรือเบอร์โทรศัพท์ไม่ถูกต้อง" }, { status: 400 });
         }
 
-        // Find user by phone
-        const user = await prisma.user.findFirst({
+        // Find user directly by phoneNumber or idCard without full table scan
+        const targetUser = await prisma.user.findFirst({
             where: {
-                phoneNumber: cleanSearchTerm
+                OR: [
+                    { phoneNumber: cleanSearchTerm },
+                    { idCard: cleanSearchTerm },
+                ]
             }
         });
 
-        let targetUser = user;
-
         if (!targetUser) {
-            // Search in profileJson manually if idCard isn't populated
-            const users = await prisma.user.findMany();
-            const matchedUser = users.find(u => {
-                if (u.phoneNumber === cleanSearchTerm) return true;
-                if (u.profileJson) {
-                    try {
-                        const j = JSON.parse(u.profileJson);
-                        if (j.reg_citizenid === cleanSearchTerm) return true;
-                        if (j.reg_telephone === cleanSearchTerm) return true;
-                    } catch (e) {}
-                }
-                return false;
-            });
-            
-            if (!matchedUser) {
-                return NextResponse.json({ error: "ไม่พบผู้ใช้งานด้วยข้อมูลนี้" }, { status: 404 });
-            }
-            targetUser = matchedUser;
+            return NextResponse.json({ error: "ไม่พบผู้ใช้งานด้วยข้อมูลนี้" }, { status: 404 });
         }
 
-        // Find today's bookings
-        const today = new Date();
-        today.setHours(0, 0, 0, 0);
-
-        const tomorrow = new Date(today);
-        tomorrow.setDate(tomorrow.getDate() + 1);
+        // Find today's bookings (Asia/Bangkok)
+        const { startOfDay, endOfDay } = getBangkokDayRange();
 
         const booking = await prisma.queueBooking.findFirst({
             where: {
@@ -63,8 +44,8 @@ export async function POST(req: Request) {
                     in: ["pending", "approved", "confirmed"]
                 },
                 bookingDate: {
-                    gte: today,
-                    lt: tomorrow
+                    gte: startOfDay,
+                    lt: endOfDay
                 }
             },
             orderBy: {
