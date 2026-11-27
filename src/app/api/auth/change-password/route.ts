@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import bcrypt from "bcryptjs";
-import { getServerSession } from "@/lib/auth-session";
+import { SESSION_COOKIE_NAME, getServerSession, signSessionToken } from "@/lib/auth-session";
 import { authOptions } from "@/lib/auth-options";
 
 export async function POST(req: Request) {
@@ -35,7 +35,7 @@ export async function POST(req: Request) {
 
         const passwordHash = await bcrypt.hash(newPassword, 10);
 
-        await prisma.user.update({
+        const updatedUser = await prisma.user.update({
             where: { id: userId },
             data: {
                 passwordHash,
@@ -43,7 +43,26 @@ export async function POST(req: Request) {
             },
         });
 
-        return NextResponse.json({ success: true, message: "เปลี่ยนรหัสผ่านสำเร็จเรียบร้อย" });
+        const newToken = await signSessionToken({
+            id: updatedUser.id,
+            phoneNumber: updatedUser.phoneNumber || "",
+            email: updatedUser.email,
+            name: updatedUser.fullName || updatedUser.phoneNumber,
+            idCard: updatedUser.idCard,
+            role: updatedUser.role,
+            department: updatedUser.department,
+            memberId: updatedUser.memberId,
+            mustChangePassword: false,
+        });
+
+        const res = NextResponse.json({ success: true, message: "เปลี่ยนรหัสผ่านสำเร็จเรียบร้อย" });
+        res.cookies.set(SESSION_COOKIE_NAME, newToken, {
+            httpOnly: true,
+            sameSite: "lax",
+            path: "/",
+            secure: process.env.NODE_ENV === "production",
+        });
+        return res;
     } catch (error: any) {
         console.error("[change-password POST] Error:", error);
         return NextResponse.json({ error: error.message || "Failed to change password" }, { status: 500 });
