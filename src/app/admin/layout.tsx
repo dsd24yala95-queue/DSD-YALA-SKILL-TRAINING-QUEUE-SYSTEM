@@ -9,7 +9,7 @@ export default function AdminLayout({
     children: React.ReactNode;
 }) {
     return (
-        <div className="flex flex-col lg:flex-row min-h-screen bg-[#f8fafc]">
+        <div className="flex flex-col lg:flex-row min-h-screen bg-[#F4F7FC]">
             <AdminSidebar />
             <main className="flex-1 overflow-auto min-w-0 flex flex-col pb-20 lg:pb-0">
                 <AdminHeader />

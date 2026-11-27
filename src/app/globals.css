@@ -10,12 +10,19 @@
   --foreground: #171717;
 
   /* Core brand palette */
-  --primary: #003366;
-  --primary-dark: #001a33;
-  --secondary: #2563EB;
-  --accent: #6366F1;
-  --gold: #FFD700;
-  --gold-dark: #FFA500;
+  --primary: #071B3A;
+  --primary-dark: #051329;
+  --dsd-navy: #071B3A;
+  --dsd-navy-mid: #0B2854;
+  --dsd-blue: #155EEF;
+  --dsd-gold: #D9A62E;
+  --dsd-gold-bright: #F5C451;
+  --dsd-bg: #F4F7FC;
+  --dsd-text: #172B4D;
+  --secondary: #155EEF;
+  --accent: #D9A62E;
+  --gold: #F5C451;
+  --gold-dark: #D9A62E;
 
   /* Neutral surfaces */
   --surface-1: #f8fafc;
