@@ -309,7 +309,7 @@ export default function AdminDashboard() {
                                             </span>
                                         </div>
 
-                                        <div className="text-3xl sm:text-[34px] font-bold text-[#172B4D] tracking-tight leading-none tabular-nums mb-1.5">
+                                        <div className="text-3xl sm:text-[36px] text-[#172B4D] kpi-number mb-1.5">
                                             {stat.value}
                                         </div>
 

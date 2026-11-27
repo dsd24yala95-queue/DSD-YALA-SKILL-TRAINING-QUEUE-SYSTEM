@@ -198,7 +198,7 @@ export default function AdminHeader() {
                     >
                         <i className="fa-solid fa-magnifying-glass text-slate-400 group-hover:text-[#155EEF] text-[11px]"></i>
                         <span className="hidden md:inline text-xs">ค้นหา...</span>
-                        <kbd className="px-1.5 py-0.5 rounded bg-white border border-slate-200 text-[10px] font-mono text-slate-500 font-semibold">
+                        <kbd className="px-1.5 py-0.5 rounded bg-white border border-slate-200 text-[10px] font-sans text-slate-500 font-semibold">
                             ⌘K
                         </kbd>
                     </button>
@@ -242,7 +242,7 @@ export default function AdminHeader() {
                                                 <p className="text-[11px] text-[#64748B]">คลิกเพื่อจัดการนัดหมาย</p>
                                             </div>
                                         </div>
-                                        <span className="text-sm font-extrabold text-amber-600">{alerts.pendingQueues}</span>
+                                        <span className="text-sm font-bold tabular-nums text-amber-600">{alerts.pendingQueues}</span>
                                     </Link>
 
                                     <Link
@@ -259,7 +259,7 @@ export default function AdminHeader() {
                                                 <p className="text-[11px] text-[#64748B]">คลิกเพื่อตอบกลับประชาชน</p>
                                             </div>
                                         </div>
-                                        <span className="text-sm font-extrabold text-emerald-600">{alerts.unreadChats}</span>
+                                        <span className="text-sm font-bold tabular-nums text-emerald-600">{alerts.unreadChats}</span>
                                     </Link>
                                 </div>
                             </div>
@@ -268,7 +268,7 @@ export default function AdminHeader() {
 
                     {/* 🕒 Live Digital Clock */}
                     <div className="hidden md:flex flex-col items-end px-3 py-1 bg-[#F4F7FC] border border-slate-200/80 rounded-xl leading-none">
-                        <span className="text-xs font-mono font-bold text-[#172B4D] tracking-wide">
+                        <span className="text-xs font-sans font-semibold tabular-nums text-[#172B4D] tracking-wide">
                             {currentTime || "--:--:--"}
                         </span>
                         <span className="text-[10px] font-medium text-[#64748B] mt-0.5">{currentDateStr}</span>

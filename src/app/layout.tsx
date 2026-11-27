@@ -48,7 +48,7 @@ export default function RootLayout({
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
         <link
-          href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Prompt:wght@300;400;500;600;700;800;900&display=swap"
+          href="https://fonts.googleapis.com/css2?family=Anuphan:wght@300;400;500;600;700&display=swap"
           rel="stylesheet"
         />
         <link
@@ -82,7 +82,16 @@ export default function RootLayout({
             </LayoutContent>
           </ImmigrationCheckpointGuard>
         </AuthProviderWrapper>
-        <Toaster position="top-center" richColors />
+        <Toaster
+          position="top-center"
+          richColors
+          toastOptions={{
+            style: {
+              fontFamily: "var(--font-primary)",
+              lineHeight: "1.55",
+            },
+          }}
+        />
       </body>
     </html>
   );
