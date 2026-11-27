@@ -145,15 +145,15 @@ export default function AdminHeader() {
             <div className="px-4 sm:px-6 py-2.5 flex items-center justify-between gap-3">
                 {/* 🏛️ Left: Official DSD Institutional Identity + Current Page */}
                 <div className="flex items-center gap-3 min-w-0">
-                    <Link href="/admin" className="hidden sm:flex items-center gap-2.5 shrink-0">
-                        <div className="w-9 h-9 rounded-full bg-[#F4F7FC] p-1 border border-[#D9A62E]/40 flex items-center justify-center shrink-0">
-                            <img src="/logo-seal.png" alt="DSD Yala Seal" className="w-full h-full object-contain" />
+                    <Link href="/admin" className="hidden sm:flex items-center gap-3 shrink-0">
+                        <div className="w-10 h-10 rounded-full bg-white p-1 border border-[#D9A62E]/60 shadow-xs flex items-center justify-center shrink-0">
+                            <img src="/brand/dsd-emblem-gold.png" alt="DSD Yala Seal" className="w-full h-full object-contain" />
                         </div>
                         <div className="leading-tight">
-                            <div className="text-xs font-extrabold text-[#071B3A] tracking-wide">
+                            <div className="text-[13px] font-bold text-[#071B3A] tracking-wide">
                                 DSD YALA SKILL QUEUE SYSTEM
                             </div>
-                            <div className="text-[11px] font-medium text-[#64748B]">
+                            <div className="text-xs font-medium text-[#64748B]">
                                 สถาบันพัฒนาฝีมือแรงงาน 24 ยะลา
                             </div>
                         </div>

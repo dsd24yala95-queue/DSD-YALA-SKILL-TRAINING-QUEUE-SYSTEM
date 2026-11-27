@@ -216,7 +216,7 @@ export default function AdminSidebar() {
             <div className="lg:hidden bg-[#071B3A] text-white px-4 py-3 flex items-center justify-between border-b border-[#D9A62E]/30 sticky top-0 z-40 shadow-md">
                 <Link href="/admin" className="flex items-center gap-2.5 min-w-0">
                     <div className="w-9 h-9 rounded-full bg-white p-1 flex items-center justify-center shadow-sm ring-2 ring-[#D9A62E]/70 shrink-0">
-                        <img src="/logo-seal.png" alt="DSD Yala Seal" className="w-full h-full object-contain" />
+                        <img src="/brand/dsd-emblem-gold.png" alt="DSD Yala Seal" className="w-full h-full object-contain" />
                     </div>
                     <div className="min-w-0">
                         <div className="flex items-center gap-1.5">
@@ -259,7 +259,7 @@ export default function AdminSidebar() {
                             <div className="px-5 py-4 border-b border-white/10 flex items-center justify-between">
                                 <Link href="/admin" onClick={() => setMobileOpen(false)} className="flex items-center gap-3">
                                     <div className="w-10 h-10 rounded-full bg-white p-1 flex items-center justify-center shadow-md ring-2 ring-[#D9A62E]/80 shrink-0">
-                                        <img src="/logo-seal.png" alt="DSD Yala Seal" className="w-full h-full object-contain" />
+                                        <img src="/brand/dsd-emblem-gold.png" alt="DSD Yala Seal" className="w-full h-full object-contain" />
                                     </div>
                                     <div>
                                         <h2 className="text-[#F5C451] font-extrabold text-sm leading-tight tracking-wide">DSD YALA</h2>
@@ -417,16 +417,14 @@ export default function AdminSidebar() {
             >
                 {/* 1. Institutional Brand Header */}
                 <div className={`flex items-center justify-between pb-4 mb-3 border-b border-white/10 ${isCollapsed ? "flex-col gap-3" : "px-1"}`}>
-                    <Link href="/admin" className="flex items-center gap-2.5 overflow-hidden group min-w-0">
-                        <div className="w-10 h-10 rounded-full bg-white p-1 flex items-center justify-center shadow-md ring-2 ring-[#D9A62E]/80 shrink-0 group-hover:scale-105 transition-transform">
-                            <img src="/logo-seal.png" alt="DSD Yala Emblem" className="w-full h-full object-contain" />
+                    <Link href="/admin" className="flex items-center gap-3 overflow-hidden group min-w-0">
+                        <div className="w-11 h-11 rounded-full bg-white p-1 flex items-center justify-center shadow-md ring-2 ring-[#D9A62E]/85 shrink-0 group-hover:scale-105 transition-transform">
+                            <img src="/brand/dsd-emblem-gold.png" alt="DSD Yala Emblem" className="w-full h-full object-contain" />
                         </div>
                         {!isCollapsed && (
                             <div className="min-w-0">
-                                <div className="flex items-center gap-1.5">
-                                    <h2 className="text-[#F5C451] font-extrabold text-sm tracking-wide leading-none">DSD YALA</h2>
-                                </div>
-                                <p className="text-[11px] text-blue-100/80 font-medium mt-1 truncate">สพร.24 ยะลา</p>
+                                <h2 className="text-[#F5C451] font-extrabold text-[15px] tracking-wide leading-none">DSD24 YALA</h2>
+                                <p className="text-xs text-blue-100/85 font-medium mt-1 truncate">สพร.24 ยะลา</p>
                             </div>
                         )}
                     </Link>
@@ -494,7 +492,7 @@ export default function AdminSidebar() {
                                                     className={`relative flex items-center rounded-xl transition-all duration-150 cursor-pointer select-none ${
                                                         isCollapsed
                                                             ? "w-11 h-11 justify-center mx-auto"
-                                                            : "px-3 py-2 text-xs justify-between"
+                                                            : "px-3 py-2.5 text-[13px] justify-between"
                                                     } ${
                                                         isActive
                                                             ? "bg-gradient-to-r from-[#F5C451] to-[#D9A62E] text-[#071B3A] font-bold shadow-md shadow-[#D9A62E]/25"
@@ -615,7 +613,7 @@ export default function AdminSidebar() {
                                                 className={`relative flex items-center rounded-xl transition-all duration-150 ${
                                                     isCollapsed
                                                         ? "w-11 h-11 justify-center mx-auto"
-                                                        : "px-3 py-2 text-xs justify-between"
+                                                        : "px-3 py-2.5 text-[13px] justify-between"
                                                 } ${
                                                     isActive
                                                         ? "bg-gradient-to-r from-[#F5C451] to-[#D9A62E] text-[#071B3A] font-bold shadow-md shadow-[#D9A62E]/25"
