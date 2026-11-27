@@ -183,7 +183,7 @@ export default function AdminHeader() {
                     {pathname !== "/admin/walkin" && (
                         <Link
                             href="/admin/walkin"
-                            className="hidden lg:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#155EEF] hover:bg-[#0B2854] text-white text-xs font-semibold transition-all shadow-xs active:scale-95"
+                            className="hidden lg:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-gradient-to-r from-[#0284C7] to-[#0EA5E9] hover:from-[#0369A1] hover:to-[#0284C7] text-white text-xs font-semibold transition-all shadow-xs shadow-sky-500/20 active:scale-95"
                         >
                             <i className="fa-solid fa-plus text-[10px]"></i>
                             <span>Walk-in</span>
@@ -281,7 +281,7 @@ export default function AdminHeader() {
                         href="/profile"
                         className="flex items-center gap-2 pl-1 pr-2 py-1 rounded-xl hover:bg-[#F4F7FC] transition-colors"
                     >
-                        <div className="w-9 h-9 rounded-full bg-gradient-to-tr from-[#071B3A] to-[#155EEF] text-white flex items-center justify-center font-bold text-xs shadow-xs overflow-hidden ring-2 ring-[#D9A62E]/50 shrink-0">
+                        <div className="w-9 h-9 rounded-full bg-gradient-to-tr from-[#0284C7] to-[#38BDF8] text-white flex items-center justify-center font-bold text-xs shadow-xs overflow-hidden ring-2 ring-sky-200 shrink-0">
                             {avatarUrl ? (
                                 <img src={avatarUrl} alt={userDisplayName} className="w-full h-full object-cover" />
                             ) : (

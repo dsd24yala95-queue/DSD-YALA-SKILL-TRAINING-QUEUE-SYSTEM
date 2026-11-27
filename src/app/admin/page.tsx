@@ -164,14 +164,14 @@ export default function AdminDashboard() {
     const workSectionLabels = statsData?.workSectionCounts || {};
 
     return (
-        <div className="p-4 sm:p-6 bg-[#F4F7FC] min-h-full flex flex-col justify-between gap-6">
+        <div className="p-4 sm:p-6 bg-[#F0F7FF] min-h-full flex flex-col justify-between gap-6">
             <div className="space-y-6">
                 {/* 🏛️ Institutional Hero Banner V2 – Real DSD24 Yala Building & Official Emblem */}
                 <motion.section
                     initial={{ opacity: 0, y: 10 }}
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ duration: 0.3 }}
-                    className="relative rounded-[22px] overflow-hidden bg-[#071B3A] shadow-[0_8px_28px_rgba(7,27,58,0.14)] border border-[#0B2854]/60 min-h-[210px] sm:min-h-[230px] flex flex-col justify-between"
+                    className="relative rounded-[22px] overflow-hidden bg-[#0284C7] shadow-[0_8px_28px_rgba(2,132,199,0.18)] border border-sky-300/50 min-h-[210px] sm:min-h-[230px] flex flex-col justify-between"
                 >
                     {/* Actual Yala Institute 24 Building Photo on Right */}
                     <img
@@ -179,12 +179,12 @@ export default function AdminDashboard() {
                         alt="อาคารสถาบันพัฒนาฝีมือแรงงาน 24 ยะลา"
                         className="absolute inset-0 w-full h-full object-cover object-right pointer-events-none select-none"
                     />
-                    {/* Directional Deep Navy → Royal Blue Fade so Building Remains Clear on Right */}
+                    {/* Bright Sky-Azure Fade so Building Remains Clear & Harmonized on Right */}
                     <div
                         className="absolute inset-0 pointer-events-none"
                         style={{
                             background:
-                                "linear-gradient(95deg, rgba(7,27,58,0.97) 0%, rgba(7,27,58,0.92) 42%, rgba(11,40,84,0.68) 62%, rgba(21,94,239,0.12) 100%)",
+                                "linear-gradient(95deg, rgba(3,105,161,0.93) 0%, rgba(2,132,199,0.86) 42%, rgba(14,165,233,0.48) 64%, rgba(56,189,248,0.08) 100%)",
                         }}
                     />
 
@@ -236,23 +236,23 @@ export default function AdminDashboard() {
                         <div className="flex flex-wrap items-center gap-2.5 shrink-0">
                             <Link
                                 href="/admin/queue"
-                                className="px-4 py-2.5 rounded-xl bg-gradient-to-r from-[#F5C451] to-[#D9A62E] hover:brightness-105 text-[#071B3A] text-[13px] font-bold shadow-md shadow-[#071B3A]/30 transition-all flex items-center gap-2 active:scale-95"
+                                className="px-4 py-2.5 rounded-xl bg-gradient-to-r from-[#FDE047] to-[#F5C451] hover:brightness-105 text-[#0C4A6E] text-[13px] font-bold shadow-md shadow-sky-900/20 transition-all flex items-center gap-2 active:scale-95"
                             >
                                 <i className="fa-solid fa-list-check"></i>
                                 <span>จัดการคิวประจำวัน</span>
                             </Link>
                             <Link
                                 href="/admin/walkin"
-                                className="px-4 py-2.5 rounded-xl bg-[#071B3A]/75 hover:bg-[#071B3A]/90 backdrop-blur-md border border-white/30 text-white text-[13px] font-semibold transition-all flex items-center gap-2 active:scale-95"
+                                className="px-4 py-2.5 rounded-xl bg-white/20 hover:bg-white/30 backdrop-blur-md border border-white/45 text-white text-[13px] font-semibold transition-all flex items-center gap-2 active:scale-95"
                             >
-                                <i className="fa-solid fa-user-plus text-[#F5C451]"></i>
+                                <i className="fa-solid fa-user-plus text-[#FDE047]"></i>
                                 <span>ลงทะเบียน Walk-in</span>
                             </Link>
                         </div>
                     </div>
 
-                    {/* Official Gold Bottom Trim */}
-                    <div className="relative z-10 h-1.5 w-full bg-gradient-to-r from-[#D9A62E] via-[#F5C451] to-[#155EEF]" />
+                    {/* Official Sky-Gold Bottom Trim */}
+                    <div className="relative z-10 h-1.5 w-full bg-gradient-to-r from-[#38BDF8] via-[#FDE047] to-[#0284C7]" />
                 </motion.section>
 
                 {/* 📊 KPI Cards or Skeleton Loader */}
@@ -455,16 +455,16 @@ export default function AdminDashboard() {
                                     </div>
 
                                     <div className="space-y-4 mt-2">
-                                        <div className="p-4 rounded-2xl bg-gradient-to-br from-[#071B3A] to-[#0B2854] text-white shadow-sm border border-[#D9A62E]/35">
+                                        <div className="p-4 rounded-2xl bg-gradient-to-br from-[#0284C7] to-[#0EA5E9] text-white shadow-sm shadow-sky-500/20 border border-sky-300/50">
                                             <div className="flex justify-between items-center mb-2.5">
-                                                <span className="text-[13px] font-medium text-blue-100">ต้องการหางานทำหลังจบ</span>
+                                                <span className="text-[13px] font-medium text-sky-50">ต้องการหางานทำหลังจบ</span>
                                                 <span className="text-2xl font-bold text-white tabular-nums">
-                                                    {statsData?.jobSeeking.wantJob || 0} <span className="text-xs font-medium text-blue-200">คน</span>
+                                                    {statsData?.jobSeeking.wantJob || 0} <span className="text-xs font-medium text-sky-100">คน</span>
                                                 </span>
                                             </div>
-                                            <div className="flex justify-between items-center pt-2.5 border-t border-white/15 text-[13px]">
-                                                <span className="text-blue-200">สนใจทำงานต่างประเทศ</span>
-                                                <span className="font-bold text-[#F5C451] tabular-nums">
+                                            <div className="flex justify-between items-center pt-2.5 border-t border-white/20 text-[13px]">
+                                                <span className="text-sky-100">สนใจทำงานต่างประเทศ</span>
+                                                <span className="font-bold text-[#FDE047] tabular-nums">
                                                     {statsData?.jobSeeking.wantOverseas || 0} คน
                                                 </span>
                                             </div>
@@ -524,7 +524,7 @@ export default function AdminDashboard() {
                                                 className="flex items-center justify-between gap-3 p-3.5 rounded-xl border border-slate-100 bg-[#F4F7FC]/65 hover:bg-white hover:border-[#155EEF]/25 hover:shadow-xs transition-all"
                                             >
                                                 <div className="flex items-center gap-3 min-w-0">
-                                                    <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[#071B3A] to-[#155EEF] flex items-center justify-center text-[#F5C451] text-sm font-bold shrink-0 shadow-xs">
+                                                    <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[#0284C7] to-[#38BDF8] flex items-center justify-center text-white text-sm font-bold shrink-0 shadow-xs">
                                                         {getThaiInitial(item.name)}
                                                     </div>
                                                     <div className="min-w-0">
@@ -608,18 +608,18 @@ export default function AdminDashboard() {
             </div>
 
             {/* 🏛️ Official DSD24 YALA Institutional Footer Bar */}
-            <footer className="rounded-2xl bg-[#071B3A] text-blue-100/90 px-5 py-4 border-t-2 border-[#D9A62E] flex flex-col md:flex-row items-center justify-between gap-3 text-xs">
+            <footer className="rounded-2xl bg-gradient-to-r from-[#0369A1] via-[#0284C7] to-[#0EA5E9] text-sky-50 px-5 py-4 border-t-2 border-[#FDE047] flex flex-col md:flex-row items-center justify-between gap-3 text-xs shadow-sm shadow-sky-500/15">
                 <div className="flex flex-wrap items-center justify-center md:justify-start gap-x-4 gap-y-1.5">
                     <span className="flex items-center gap-1.5">
-                        <i className="fa-solid fa-location-dot text-[#F5C451]"></i>
+                        <i className="fa-solid fa-location-dot text-[#FDE047]"></i>
                         111 ม.5 ตำบลวังพญา อำเภอรามัน จังหวัดยะลา 95140
                     </span>
                     <span className="flex items-center gap-1.5">
-                        <i className="fa-solid fa-phone text-[#F5C451]"></i>
+                        <i className="fa-solid fa-phone text-[#FDE047]"></i>
                         073-203222
                     </span>
                 </div>
-                <div className="text-[#F5C451] font-semibold tracking-wide text-xs">
+                <div className="text-[#FDE047] font-semibold tracking-wide text-xs">
                     สถาบันพัฒนาฝีมือแรงงาน 24 ยะลา • Skills for a Better Future
                 </div>
             </footer>

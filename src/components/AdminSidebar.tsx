@@ -213,23 +213,23 @@ export default function AdminSidebar() {
     return (
         <>
             {/* 📱 Mobile & Tablet Top Bar */}
-            <div className="lg:hidden bg-[#071B3A] text-white px-4 py-3 flex items-center justify-between border-b border-[#D9A62E]/30 sticky top-0 z-40 shadow-md">
+            <div className="lg:hidden bg-gradient-to-r from-[#0284C7] to-[#0EA5E9] text-white px-4 py-3 flex items-center justify-between border-b border-sky-300/40 sticky top-0 z-40 shadow-md">
                 <Link href="/admin" className="flex items-center gap-2.5 min-w-0">
-                    <div className="w-9 h-9 rounded-full bg-white p-1 flex items-center justify-center shadow-sm ring-2 ring-[#D9A62E]/70 shrink-0">
+                    <div className="w-9 h-9 rounded-full bg-white p-1 flex items-center justify-center shadow-sm ring-2 ring-[#FDE047]/80 shrink-0">
                         <img src="/brand/dsd-emblem-gold.png" alt="DSD Yala Seal" className="w-full h-full object-contain" />
                     </div>
                     <div className="min-w-0">
                         <div className="flex items-center gap-1.5">
-                            <h2 className="text-[#F5C451] font-extrabold text-xs tracking-wide leading-none">DSD YALA</h2>
-                            <span className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-white/10 text-blue-100">สพร.24</span>
+                            <h2 className="text-white font-bold text-[13.5px] tracking-wide leading-none">DSD YALA</h2>
+                            <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-white/20 text-white">สพร.24</span>
                         </div>
-                        <p className="text-[11px] text-blue-100/80 font-medium mt-0.5 truncate">{currentItem?.label || "ระบบหลังบ้าน"}</p>
+                        <p className="text-xs text-sky-50/90 font-medium mt-0.5 truncate">{currentItem?.label || "ระบบหลังบ้าน"}</p>
                     </div>
                 </Link>
 
                 <button
                     onClick={() => setMobileOpen(!mobileOpen)}
-                    className="w-10 h-10 rounded-xl bg-white/10 hover:bg-white/20 active:scale-95 flex items-center justify-center text-white transition-all border border-white/15 shrink-0"
+                    className="w-10 h-10 rounded-xl bg-white/15 hover:bg-white/25 active:scale-95 flex items-center justify-center text-white transition-all border border-white/25 shrink-0"
                     aria-label="Toggle menu"
                 >
                     <i className={`fa-solid ${mobileOpen ? "fa-xmark" : "fa-bars"} text-sm`}></i>
@@ -245,7 +245,7 @@ export default function AdminSidebar() {
                             animate={{ opacity: 1 }}
                             exit={{ opacity: 0 }}
                             onClick={() => setMobileOpen(false)}
-                            className="fixed inset-0 bg-[#071B3A]/75 backdrop-blur-sm"
+                            className="fixed inset-0 bg-sky-950/45 backdrop-blur-sm"
                         />
 
                         <motion.aside
@@ -253,22 +253,22 @@ export default function AdminSidebar() {
                             animate={{ x: 0 }}
                             exit={{ x: "-100%" }}
                             transition={{ type: "spring", stiffness: 320, damping: 32 }}
-                            className="relative w-72 bg-gradient-to-b from-[#071B3A] via-[#0B2854] to-[#071B3A] h-full flex flex-col z-10 shadow-2xl border-r border-[#D9A62E]/25"
+                            className="relative w-76 bg-gradient-to-b from-[#F0F8FF] via-[#E4F2FE] to-[#D6EBFE] h-full flex flex-col z-10 shadow-2xl border-r border-sky-200"
                         >
                             {/* Drawer Header */}
-                            <div className="px-5 py-4 border-b border-white/10 flex items-center justify-between">
+                            <div className="px-5 py-4 border-b border-sky-200/80 flex items-center justify-between">
                                 <Link href="/admin" onClick={() => setMobileOpen(false)} className="flex items-center gap-3">
-                                    <div className="w-10 h-10 rounded-full bg-white p-1 flex items-center justify-center shadow-md ring-2 ring-[#D9A62E]/80 shrink-0">
+                                    <div className="w-10 h-10 rounded-full bg-white p-1 flex items-center justify-center shadow-sm ring-2 ring-sky-300 shrink-0">
                                         <img src="/brand/dsd-emblem-gold.png" alt="DSD Yala Seal" className="w-full h-full object-contain" />
                                     </div>
                                     <div>
-                                        <h2 className="text-[#F5C451] font-extrabold text-sm leading-tight tracking-wide">DSD YALA</h2>
-                                        <p className="text-[11px] text-blue-100/80">สถาบันพัฒนาฝีมือแรงงาน 24 ยะลา</p>
+                                        <h2 className="text-[#0369A1] font-bold text-[16px] leading-tight tracking-wide">DSD24 YALA</h2>
+                                        <p className="text-[12.5px] text-[#0284C7] font-medium">สถาบันพัฒนาฝีมือแรงงาน 24 ยะลา</p>
                                     </div>
                                 </Link>
                                 <button
                                     onClick={() => setMobileOpen(false)}
-                                    className="w-8 h-8 rounded-lg text-blue-200 hover:text-white hover:bg-white/10 flex items-center justify-center transition-colors"
+                                    className="w-8 h-8 rounded-lg text-[#0369A1] hover:bg-white/70 flex items-center justify-center transition-colors"
                                 >
                                     <i className="fa-solid fa-xmark text-base"></i>
                                 </button>
@@ -278,7 +278,7 @@ export default function AdminSidebar() {
                             <nav className="flex-1 px-3 py-4 space-y-5 overflow-y-auto">
                                 {MENU_GROUPS.map((group) => (
                                     <div key={group.id}>
-                                        <p className="px-3 text-[11px] font-bold text-[#F5C451]/70 tracking-wide mb-1.5">
+                                        <p className="px-3 text-[12.5px] font-bold text-[#0284C7] tracking-wide mb-1.5">
                                             {group.title}
                                         </p>
                                         <div className="space-y-1">
@@ -292,17 +292,17 @@ export default function AdminSidebar() {
                                                         <div key={item.href} className="space-y-1">
                                                             <div
                                                                 onClick={() => setExportJsonOpen((prev) => !prev)}
-                                                                className={`flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
+                                                                className={`flex items-center justify-between px-3 py-2.5 rounded-xl text-[14.5px] font-semibold transition-all cursor-pointer ${
                                                                     isActive
-                                                                        ? "bg-gradient-to-r from-[#F5C451] to-[#D9A62E] text-[#071B3A] font-bold shadow-md shadow-[#D9A62E]/25"
-                                                                        : "text-blue-100/85 hover:text-white hover:bg-white/10"
+                                                                        ? "bg-gradient-to-r from-[#0284C7] to-[#0EA5E9] text-white font-bold shadow-md shadow-sky-500/25"
+                                                                        : "text-[#0F3557] hover:text-[#0369A1] hover:bg-white/75"
                                                                 }`}
                                                             >
                                                                 <div className="flex items-center gap-3 min-w-0">
-                                                                    <i className={`fa-solid ${item.icon} w-4 text-center ${isActive ? "text-[#071B3A]" : "text-[#F5C451]"}`}></i>
+                                                                    <i className={`fa-solid ${item.icon} w-4 text-center ${isActive ? "text-white" : "text-[#0284C7]"}`}></i>
                                                                     <span className="truncate">{item.label}</span>
                                                                 </div>
-                                                                <i className={`fa-solid fa-chevron-down text-[10px] transition-transform ${exportJsonOpen ? "rotate-180" : ""}`}></i>
+                                                                <i className={`fa-solid fa-chevron-down text-[11px] transition-transform ${exportJsonOpen ? "rotate-180" : ""}`}></i>
                                                             </div>
 
                                                             <AnimatePresence>
@@ -311,34 +311,34 @@ export default function AdminSidebar() {
                                                                         initial={{ opacity: 0, height: 0 }}
                                                                         animate={{ opacity: 1, height: "auto" }}
                                                                         exit={{ opacity: 0, height: 0 }}
-                                                                        className="ml-4 pl-3 border-l border-[#D9A62E]/30 py-1 space-y-1 overflow-hidden"
+                                                                        className="ml-4 pl-3 border-l border-sky-300/80 py-1 space-y-1 overflow-hidden"
                                                                     >
                                                                         <Link
                                                                             href="/admin/export-json?tab=training"
                                                                             onClick={() => setMobileOpen(false)}
-                                                                            className="flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs font-semibold text-[#F5C451] hover:bg-white/10"
+                                                                            className="flex items-center justify-between px-2.5 py-1.5 rounded-lg text-[13px] font-semibold text-[#0369A1] hover:bg-white/75"
                                                                         >
                                                                             <span className="flex items-center gap-2">
                                                                                 <i className="fa-solid fa-graduation-cap"></i>
                                                                                 งานฝึกอบรม
                                                                             </span>
-                                                                            <span className="text-[10px] bg-white/10 px-1.5 py-0.5 rounded font-mono text-white">{courses.length}</span>
+                                                                            <span className="text-[11px] bg-white px-1.5 py-0.5 rounded font-semibold tabular-nums text-[#0369A1] border border-sky-200">{courses.length}</span>
                                                                         </Link>
                                                                         <Link
                                                                             href="/admin/export-json?tab=test"
                                                                             onClick={() => setMobileOpen(false)}
-                                                                            className="flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs font-semibold text-sky-300 hover:bg-white/10"
+                                                                            className="flex items-center justify-between px-2.5 py-1.5 rounded-lg text-[13px] font-semibold text-[#0284C7] hover:bg-white/75"
                                                                         >
                                                                             <span className="flex items-center gap-2">
                                                                                 <i className="fa-solid fa-clipboard-check"></i>
                                                                                 ทดสอบมาตรฐาน
                                                                             </span>
-                                                                            <span className="text-[10px] bg-white/10 px-1.5 py-0.5 rounded font-mono text-white">{branches.length}</span>
+                                                                            <span className="text-[11px] bg-white px-1.5 py-0.5 rounded font-semibold tabular-nums text-[#0369A1] border border-sky-200">{branches.length}</span>
                                                                         </Link>
                                                                         <Link
                                                                             href="/admin/export-json"
                                                                             onClick={() => setMobileOpen(false)}
-                                                                            className="block px-2.5 py-1.5 rounded-lg text-[11px] font-medium text-blue-200 hover:bg-white/10"
+                                                                            className="block px-2.5 py-1.5 rounded-lg text-[12.5px] font-medium text-[#0284C7] hover:bg-white/75"
                                                                         >
                                                                             เปิดศูนย์ส่งออกทั้งหมด →
                                                                         </Link>
@@ -354,23 +354,23 @@ export default function AdminSidebar() {
                                                         key={item.href}
                                                         href={item.href}
                                                         onClick={() => setMobileOpen(false)}
-                                                        className={`flex items-center justify-between px-3 py-2.5 rounded-xl text-xs transition-all ${
+                                                        className={`flex items-center justify-between px-3 py-2.5 rounded-xl text-[14.5px] transition-all ${
                                                             isActive
-                                                                ? "bg-gradient-to-r from-[#F5C451] to-[#D9A62E] text-[#071B3A] font-bold shadow-md shadow-[#D9A62E]/25"
-                                                                : "text-blue-100/85 hover:text-white hover:bg-white/10 font-medium"
+                                                                ? "bg-gradient-to-r from-[#0284C7] to-[#0EA5E9] text-white font-bold shadow-md shadow-sky-500/25"
+                                                                : "text-[#0F3557] hover:text-[#0369A1] hover:bg-white/75 font-medium"
                                                         }`}
                                                     >
                                                         <div className="flex items-center gap-3 min-w-0">
-                                                            <i className={`fa-solid ${item.icon} w-4 text-center ${isActive ? "text-[#071B3A]" : item.accentColor || "text-blue-200/80"}`}></i>
+                                                            <i className={`fa-solid ${item.icon} w-4 text-center ${isActive ? "text-white" : item.accentColor || "text-[#0284C7]"}`}></i>
                                                             <span className="truncate">{item.label}</span>
                                                         </div>
                                                         {badgeCount > 0 && (
-                                                            <span className={`px-1.5 py-0.5 rounded-full text-[10px] font-bold leading-none ${
+                                                            <span className={`px-2 py-0.5 rounded-full text-[11px] font-bold leading-none tabular-nums ${
                                                                 isActive
-                                                                    ? "bg-[#071B3A] text-[#F5C451]"
+                                                                    ? "bg-white text-[#0284C7]"
                                                                     : item.badgeKey === "unreadChats"
-                                                                    ? "bg-emerald-500/25 text-emerald-300 ring-1 ring-emerald-400/40"
-                                                                    : "bg-[#F5C451]/20 text-[#F5C451] ring-1 ring-[#F5C451]/40"
+                                                                    ? "bg-emerald-100 text-emerald-700 ring-1 ring-emerald-300"
+                                                                    : "bg-amber-100 text-amber-700 ring-1 ring-amber-300"
                                                             }`}>
                                                                 {badgeCount > 99 ? "99+" : badgeCount}
                                                             </span>
@@ -384,13 +384,13 @@ export default function AdminSidebar() {
                             </nav>
 
                             {/* Drawer Bottom */}
-                            <div className="px-3 py-3 border-t border-white/10 space-y-1">
+                            <div className="px-3 py-3 border-t border-sky-200/80 space-y-1">
                                 <Link
                                     href="/"
                                     onClick={() => setMobileOpen(false)}
-                                    className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-medium text-blue-200 hover:text-white hover:bg-white/10 transition-all"
+                                    className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-[13.5px] font-medium text-[#0F3557] hover:text-[#0369A1] hover:bg-white/75 transition-all"
                                 >
-                                    <i className="fa-solid fa-arrow-left w-4 text-center"></i>
+                                    <i className="fa-solid fa-arrow-left w-4 text-center text-[#0284C7]"></i>
                                     กลับหน้าเว็บไซต์หลัก
                                 </Link>
                                 <button
@@ -398,7 +398,7 @@ export default function AdminSidebar() {
                                         setMobileOpen(false);
                                         handleLogout();
                                     }}
-                                    className="flex items-center gap-3 w-full px-3 py-2.5 rounded-xl text-xs font-semibold text-rose-300 hover:text-rose-200 hover:bg-rose-500/15 transition-all"
+                                    className="flex items-center gap-3 w-full px-3 py-2.5 rounded-xl text-[13.5px] font-semibold text-rose-600 hover:bg-rose-50 transition-all"
                                 >
                                     <i className="fa-solid fa-right-from-bracket w-4 text-center"></i>
                                     ออกจากระบบ
@@ -409,32 +409,32 @@ export default function AdminSidebar() {
                 )}
             </AnimatePresence>
 
-            {/* 💻 Desktop Institutional Navy Sidebar */}
+            {/* 💻 Desktop Bright Sky-Azure Sidebar (+10% Typography Scale) */}
             <aside
-                className={`hidden lg:flex bg-gradient-to-b from-[#071B3A] via-[#0B2854] to-[#071B3A] min-h-screen flex-col shrink-0 border-r border-[#D9A62E]/20 sticky top-0 h-screen transition-all duration-300 shadow-xl ${
-                    isCollapsed ? "w-[76px] px-2.5 py-4" : "w-[252px] px-3.5 py-4"
+                className={`hidden lg:flex bg-gradient-to-b from-[#F0F8FF] via-[#E4F2FE] to-[#D6EBFE] min-h-screen flex-col shrink-0 border-r border-sky-200/90 sticky top-0 h-screen transition-all duration-300 shadow-[2px_0_16px_rgba(2,132,199,0.06)] ${
+                    isCollapsed ? "w-[78px] px-2.5 py-4" : "w-[266px] px-3.5 py-4"
                 }`}
             >
                 {/* 1. Institutional Brand Header */}
-                <div className={`flex items-center justify-between pb-4 mb-3 border-b border-white/10 ${isCollapsed ? "flex-col gap-3" : "px-1"}`}>
+                <div className={`flex items-center justify-between pb-4 mb-3 border-b border-sky-200/80 ${isCollapsed ? "flex-col gap-3" : "px-1"}`}>
                     <Link href="/admin" className="flex items-center gap-3 overflow-hidden group min-w-0">
-                        <div className="w-11 h-11 rounded-full bg-white p-1 flex items-center justify-center shadow-md ring-2 ring-[#D9A62E]/85 shrink-0 group-hover:scale-105 transition-transform">
+                        <div className="w-11 h-11 rounded-full bg-white p-1 flex items-center justify-center shadow-sm ring-2 ring-sky-300 shrink-0 group-hover:scale-105 transition-transform">
                             <img src="/brand/dsd-emblem-gold.png" alt="DSD Yala Emblem" className="w-full h-full object-contain" />
                         </div>
                         {!isCollapsed && (
                             <div className="min-w-0">
-                                <h2 className="text-[#F5C451] font-extrabold text-[15px] tracking-wide leading-none">DSD24 YALA</h2>
-                                <p className="text-xs text-blue-100/85 font-medium mt-1 truncate">สพร.24 ยะลา</p>
+                                <h2 className="text-[#0369A1] font-bold text-[16.5px] tracking-wide leading-none">DSD24 YALA</h2>
+                                <p className="text-[13.5px] text-[#0284C7] font-medium mt-1 truncate">สพร.24 ยะลา</p>
                             </div>
                         )}
                     </Link>
 
                     <button
                         onClick={toggleCollapse}
-                        className="w-7 h-7 rounded-lg bg-white/10 hover:bg-white/20 border border-white/10 flex items-center justify-center text-blue-200 hover:text-white transition-all shrink-0 active:scale-95"
+                        className="w-7 h-7 rounded-lg bg-white/80 hover:bg-white border border-sky-200 flex items-center justify-center text-[#0284C7] hover:text-[#0369A1] transition-all shrink-0 active:scale-95 shadow-2xs"
                         title={isCollapsed ? "ขยายแถบเมนู" : "ย่อแถบเมนู"}
                     >
-                        <i className={`fa-solid ${isCollapsed ? "fa-angles-right" : "fa-angles-left"} text-[10px]`}></i>
+                        <i className={`fa-solid ${isCollapsed ? "fa-angles-right" : "fa-angles-left"} text-[11px]`}></i>
                     </button>
                 </div>
 
@@ -443,17 +443,17 @@ export default function AdminSidebar() {
                     <button
                         type="button"
                         onClick={() => setCommandPaletteOpen(true)}
-                        className={`w-full flex items-center justify-between gap-2 rounded-xl border border-white/10 bg-white/[0.06] hover:bg-white/[0.12] hover:border-[#F5C451]/40 px-3 py-2 text-xs text-blue-100 transition-all group ${
+                        className={`w-full flex items-center justify-between gap-2 rounded-xl border border-sky-200/90 bg-white/85 hover:bg-white hover:border-[#0284C7]/50 px-3 py-2 text-[13.5px] text-[#0F3557] transition-all group shadow-2xs ${
                             isCollapsed ? "justify-center px-0 h-10" : ""
                         }`}
                         title="ค้นหาด่วน (Ctrl+K)"
                     >
                         <div className="flex items-center gap-2.5 min-w-0">
-                            <i className="fa-solid fa-magnifying-glass text-[#F5C451] text-xs shrink-0"></i>
-                            {!isCollapsed && <span className="text-blue-100/75 text-xs truncate">ค้นหาด่วน...</span>}
+                            <i className="fa-solid fa-magnifying-glass text-[#0284C7] text-[13px] shrink-0"></i>
+                            {!isCollapsed && <span className="text-[#475569] text-[13.5px] truncate">ค้นหาด่วน...</span>}
                         </div>
                         {!isCollapsed && (
-                            <kbd className="px-1.5 py-0.5 rounded bg-white/10 border border-white/15 text-[10px] font-mono text-[#F5C451] font-semibold shrink-0">
+                            <kbd className="px-1.5 py-0.5 rounded bg-sky-50 border border-sky-200 text-[11px] font-sans text-[#0284C7] font-semibold shrink-0">
                                 ⌘K
                             </kbd>
                         )}
@@ -461,15 +461,15 @@ export default function AdminSidebar() {
                 </div>
 
                 {/* 3. Grouped Navigation */}
-                <nav className="flex-1 space-y-4 overflow-y-auto pr-0.5 [scrollbar-width:thin] [scrollbar-color:rgba(245,196,81,0.25)_transparent]">
+                <nav className="flex-1 space-y-4 overflow-y-auto pr-0.5 [scrollbar-width:thin] [scrollbar-color:rgba(2,132,199,0.25)_transparent]">
                     {MENU_GROUPS.map((group) => (
                         <div key={group.id}>
                             {!isCollapsed ? (
-                                <p className="px-3 text-[11px] font-bold text-[#F5C451]/75 tracking-wide mb-1.5">
+                                <p className="px-3 text-[12.5px] font-bold text-[#0284C7] tracking-wide mb-1.5">
                                     {group.title}
                                 </p>
                             ) : (
-                                <div className="w-6 h-px bg-white/15 mx-auto my-2" />
+                                <div className="w-6 h-px bg-sky-300/70 mx-auto my-2" />
                             )}
 
                             <div className="space-y-1">
@@ -492,19 +492,19 @@ export default function AdminSidebar() {
                                                     className={`relative flex items-center rounded-xl transition-all duration-150 cursor-pointer select-none ${
                                                         isCollapsed
                                                             ? "w-11 h-11 justify-center mx-auto"
-                                                            : "px-3 py-2.5 text-[13px] justify-between"
+                                                            : "px-3 py-2.5 text-[14.5px] justify-between"
                                                     } ${
                                                         isActive
-                                                            ? "bg-gradient-to-r from-[#F5C451] to-[#D9A62E] text-[#071B3A] font-bold shadow-md shadow-[#D9A62E]/25"
-                                                            : "text-blue-100/85 hover:text-white hover:bg-white/10 font-medium"
+                                                            ? "bg-gradient-to-r from-[#0284C7] to-[#0EA5E9] text-white font-bold shadow-md shadow-sky-500/25"
+                                                            : "text-[#0F3557] hover:text-[#0369A1] hover:bg-white/75 font-medium"
                                                     }`}
                                                 >
                                                     <div className="flex items-center gap-3 min-w-0">
-                                                        <i className={`fa-solid ${item.icon} ${isCollapsed ? "text-sm" : "text-[13px] w-4 text-center"} ${isActive ? "text-[#071B3A]" : "text-[#F5C451]"}`}></i>
+                                                        <i className={`fa-solid ${item.icon} ${isCollapsed ? "text-[15px]" : "text-[14.5px] w-4 text-center"} ${isActive ? "text-white" : "text-[#0284C7]"}`}></i>
                                                         {!isCollapsed && <span className="truncate">{item.label}</span>}
                                                     </div>
                                                     {!isCollapsed && (
-                                                        <i className={`fa-solid fa-chevron-down text-[10px] transition-transform duration-200 ${exportJsonOpen ? "rotate-180" : ""} ${isActive ? "text-[#071B3A]" : "text-blue-200/70"}`}></i>
+                                                        <i className={`fa-solid fa-chevron-down text-[11px] transition-transform duration-200 ${exportJsonOpen ? "rotate-180" : ""} ${isActive ? "text-white" : "text-[#0284C7]/75"}`}></i>
                                                     )}
                                                 </div>
 
@@ -515,18 +515,18 @@ export default function AdminSidebar() {
                                                                 initial={{ opacity: 0, height: 0 }}
                                                                 animate={{ opacity: 1, height: "auto" }}
                                                                 exit={{ opacity: 0, height: 0 }}
-                                                                className="ml-4 pl-3 mt-1 border-l border-[#D9A62E]/30 space-y-1 overflow-hidden"
+                                                                className="ml-4 pl-3 mt-1 border-l border-sky-300/80 space-y-1 overflow-hidden"
                                                             >
                                                                 <div className="space-y-0.5">
                                                                     <Link
                                                                         href="/admin/export-json?tab=training"
-                                                                        className="flex items-center justify-between px-2.5 py-1.5 rounded-lg text-[11px] font-semibold text-[#F5C451] hover:bg-white/10 transition-colors"
+                                                                        className="flex items-center justify-between px-2.5 py-1.5 rounded-lg text-[12.5px] font-semibold text-[#0369A1] hover:bg-white/75 transition-colors"
                                                                     >
                                                                         <span className="flex items-center gap-1.5 truncate">
-                                                                            <i className="fa-solid fa-graduation-cap text-[11px]"></i>
+                                                                            <i className="fa-solid fa-graduation-cap text-[12px]"></i>
                                                                             1. ฝึกอบรม
                                                                         </span>
-                                                                        <span className="text-[10px] bg-white/10 px-1.5 py-0.5 rounded text-white font-mono">
+                                                                        <span className="text-[11px] bg-white px-1.5 py-0.5 rounded text-[#0369A1] border border-sky-200 tabular-nums font-semibold">
                                                                             {courses.length}
                                                                         </span>
                                                                     </Link>
@@ -534,7 +534,7 @@ export default function AdminSidebar() {
                                                                         <Link
                                                                             key={c.id}
                                                                             href={`/admin/export-json?tab=training&search=${encodeURIComponent(c.name)}`}
-                                                                            className="block pl-5 pr-2 py-1 rounded-md text-[11px] text-blue-100/75 hover:text-white hover:bg-white/10 truncate transition-colors"
+                                                                            className="block pl-5 pr-2 py-1 rounded-md text-[12.5px] text-[#334155] hover:text-[#0369A1] hover:bg-white/70 truncate transition-colors"
                                                                             title={c.name}
                                                                         >
                                                                             • {c.name}
@@ -545,13 +545,13 @@ export default function AdminSidebar() {
                                                                 <div className="space-y-0.5 pt-0.5">
                                                                     <Link
                                                                         href="/admin/export-json?tab=test"
-                                                                        className="flex items-center justify-between px-2.5 py-1.5 rounded-lg text-[11px] font-semibold text-sky-300 hover:bg-white/10 transition-colors"
+                                                                        className="flex items-center justify-between px-2.5 py-1.5 rounded-lg text-[12.5px] font-semibold text-[#0284C7] hover:bg-white/75 transition-colors"
                                                                     >
                                                                         <span className="flex items-center gap-1.5 truncate">
-                                                                            <i className="fa-solid fa-clipboard-check text-[11px]"></i>
+                                                                            <i className="fa-solid fa-clipboard-check text-[12px]"></i>
                                                                             2. ทดสอบมาตรฐาน
                                                                         </span>
-                                                                        <span className="text-[10px] bg-white/10 px-1.5 py-0.5 rounded text-white font-mono">
+                                                                        <span className="text-[11px] bg-white px-1.5 py-0.5 rounded text-[#0369A1] border border-sky-200 tabular-nums font-semibold">
                                                                             {branches.length}
                                                                         </span>
                                                                     </Link>
@@ -559,7 +559,7 @@ export default function AdminSidebar() {
                                                                         <Link
                                                                             key={b.id}
                                                                             href={`/admin/export-json?tab=test&search=${encodeURIComponent(b.name)}`}
-                                                                            className="block pl-5 pr-2 py-1 rounded-md text-[11px] text-blue-100/75 hover:text-white hover:bg-white/10 truncate transition-colors"
+                                                                            className="block pl-5 pr-2 py-1 rounded-md text-[12.5px] text-[#334155] hover:text-[#0369A1] hover:bg-white/70 truncate transition-colors"
                                                                             title={b.name}
                                                                         >
                                                                             • {b.name}
@@ -569,7 +569,7 @@ export default function AdminSidebar() {
 
                                                                 <Link
                                                                     href="/admin/export-json"
-                                                                    className="block px-2.5 py-1.5 mt-1 rounded-lg text-[11px] font-semibold text-[#F5C451] hover:bg-white/10 transition-colors text-center border border-[#D9A62E]/30"
+                                                                    className="block px-2.5 py-1.5 mt-1 rounded-lg text-[12.5px] font-semibold text-[#0369A1] hover:bg-white transition-colors text-center border border-sky-300/80 bg-white/60"
                                                                 >
                                                                     เปิดศูนย์ส่งออกทั้งหมด →
                                                                 </Link>
@@ -579,25 +579,25 @@ export default function AdminSidebar() {
                                                 )}
 
                                                 {isCollapsed && (
-                                                    <div className="absolute left-full top-1/2 -translate-y-1/2 ml-3 px-3 py-2.5 bg-[#071B3A] text-white text-xs font-semibold rounded-xl shadow-2xl border border-[#D9A62E]/30 whitespace-nowrap opacity-0 pointer-events-none group-hover/item:opacity-100 group-hover/item:pointer-events-auto transition-all z-50 min-w-[190px]">
-                                                        <div className="font-bold text-[#F5C451] mb-1.5 flex items-center gap-2 border-b border-white/10 pb-1.5">
+                                                    <div className="absolute left-full top-1/2 -translate-y-1/2 ml-3 px-3 py-2.5 bg-white text-[#0F3557] text-[13.5px] font-semibold rounded-xl shadow-2xl border border-sky-200 whitespace-nowrap opacity-0 pointer-events-none group-hover/item:opacity-100 group-hover/item:pointer-events-auto transition-all z-50 min-w-[200px]">
+                                                        <div className="font-bold text-[#0369A1] mb-1.5 flex items-center gap-2 border-b border-sky-100 pb-1.5">
                                                             <i className="fa-solid fa-file-code"></i>
                                                             ส่งออก DSD JSON
                                                         </div>
                                                         <div className="space-y-1">
                                                             <Link
                                                                 href="/admin/export-json?tab=training"
-                                                                className="flex items-center justify-between text-xs text-blue-100 hover:bg-white/10 px-2 py-1 rounded-lg"
+                                                                className="flex items-center justify-between text-[13px] text-[#0F3557] hover:bg-sky-50 px-2 py-1 rounded-lg"
                                                             >
                                                                 <span>1. ฝึกอบรม</span>
-                                                                <span className="text-[11px] text-[#F5C451]">({courses.length})</span>
+                                                                <span className="text-xs text-[#0284C7] font-semibold">({courses.length})</span>
                                                             </Link>
                                                             <Link
                                                                 href="/admin/export-json?tab=test"
-                                                                className="flex items-center justify-between text-xs text-blue-100 hover:bg-white/10 px-2 py-1 rounded-lg"
+                                                                className="flex items-center justify-between text-[13px] text-[#0F3557] hover:bg-sky-50 px-2 py-1 rounded-lg"
                                                             >
                                                                 <span>2. ทดสอบมาตรฐาน</span>
-                                                                <span className="text-[11px] text-sky-300">({branches.length})</span>
+                                                                <span className="text-xs text-[#0284C7] font-semibold">({branches.length})</span>
                                                             </Link>
                                                         </div>
                                                     </div>
@@ -613,21 +613,21 @@ export default function AdminSidebar() {
                                                 className={`relative flex items-center rounded-xl transition-all duration-150 ${
                                                     isCollapsed
                                                         ? "w-11 h-11 justify-center mx-auto"
-                                                        : "px-3 py-2.5 text-[13px] justify-between"
+                                                        : "px-3 py-2.5 text-[14.5px] justify-between"
                                                 } ${
                                                     isActive
-                                                        ? "bg-gradient-to-r from-[#F5C451] to-[#D9A62E] text-[#071B3A] font-bold shadow-md shadow-[#D9A62E]/25"
-                                                        : "text-blue-100/85 hover:text-white hover:bg-white/10 font-medium"
+                                                        ? "bg-gradient-to-r from-[#0284C7] to-[#0EA5E9] text-white font-bold shadow-md shadow-sky-500/25"
+                                                        : "text-[#0F3557] hover:text-[#0369A1] hover:bg-white/75 font-medium"
                                                 }`}
                                             >
                                                 <div className="flex items-center gap-3 min-w-0">
                                                     <i
                                                         className={`fa-solid ${item.icon} ${
-                                                            isCollapsed ? "text-sm" : "text-[13px] w-4 text-center"
+                                                            isCollapsed ? "text-[15px]" : "text-[14.5px] w-4 text-center"
                                                         } ${
                                                             isActive
-                                                                ? "text-[#071B3A]"
-                                                                : item.accentColor || "text-blue-200/80 group-hover/item:text-white"
+                                                                ? "text-white"
+                                                                : item.accentColor || "text-[#0284C7] group-hover/item:text-[#0369A1]"
                                                         }`}
                                                     ></i>
                                                     {!isCollapsed && <span className="truncate">{item.label}</span>}
@@ -635,12 +635,12 @@ export default function AdminSidebar() {
 
                                                 {!isCollapsed && badgeCount > 0 && (
                                                     <span
-                                                        className={`px-1.5 py-0.5 rounded-full text-[10px] font-bold leading-none shrink-0 ${
+                                                        className={`px-2 py-0.5 rounded-full text-[11px] font-bold leading-none shrink-0 tabular-nums ${
                                                             isActive
-                                                                ? "bg-[#071B3A] text-[#F5C451]"
+                                                                ? "bg-white text-[#0284C7]"
                                                                 : item.badgeKey === "unreadChats"
-                                                                ? "bg-emerald-500/25 text-emerald-300 ring-1 ring-emerald-400/40"
-                                                                : "bg-[#F5C451]/20 text-[#F5C451] ring-1 ring-[#F5C451]/40"
+                                                                ? "bg-emerald-100 text-emerald-700 ring-1 ring-emerald-300"
+                                                                : "bg-amber-100 text-amber-700 ring-1 ring-amber-300"
                                                         }`}
                                                     >
                                                         {badgeCount > 99 ? "99+" : badgeCount}
@@ -649,18 +649,18 @@ export default function AdminSidebar() {
 
                                                 {isCollapsed && badgeCount > 0 && (
                                                     <span
-                                                        className={`absolute top-1.5 right-1.5 w-2 h-2 rounded-full ring-2 ring-[#071B3A] ${
-                                                            item.badgeKey === "unreadChats" ? "bg-emerald-400" : "bg-[#F5C451]"
+                                                        className={`absolute top-1.5 right-1.5 w-2 h-2 rounded-full ring-2 ring-[#E4F2FE] ${
+                                                            item.badgeKey === "unreadChats" ? "bg-emerald-500" : "bg-amber-500"
                                                         }`}
                                                     />
                                                 )}
                                             </Link>
 
                                             {isCollapsed && (
-                                                <div className="absolute left-full top-1/2 -translate-y-1/2 ml-3 px-3 py-1.5 bg-[#071B3A] text-white text-xs font-semibold rounded-lg shadow-xl border border-[#D9A62E]/30 whitespace-nowrap opacity-0 pointer-events-none group-hover/item:opacity-100 transition-all z-50 flex items-center gap-2">
+                                                <div className="absolute left-full top-1/2 -translate-y-1/2 ml-3 px-3 py-1.5 bg-white text-[#0F3557] text-[13.5px] font-semibold rounded-lg shadow-xl border border-sky-200 whitespace-nowrap opacity-0 pointer-events-none group-hover/item:opacity-100 transition-all z-50 flex items-center gap-2">
                                                     <span>{item.label}</span>
                                                     {badgeCount > 0 && (
-                                                        <span className="px-1.5 py-0.5 rounded-full bg-[#F5C451] text-[#071B3A] text-[10px] font-bold">
+                                                        <span className="px-1.5 py-0.5 rounded-full bg-[#0284C7] text-white text-[11px] font-bold">
                                                             {badgeCount}
                                                         </span>
                                                     )}
@@ -675,30 +675,30 @@ export default function AdminSidebar() {
                 </nav>
 
                 {/* 4. Bottom Profile Card */}
-                <div className="pt-3 mt-2 border-t border-white/10 relative" ref={profileRef}>
+                <div className="pt-3 mt-2 border-t border-sky-200/80 relative" ref={profileRef}>
                     <button
                         onClick={() => setProfileDropdownOpen(!profileDropdownOpen)}
-                        className={`w-full flex items-center gap-2.5 p-2 rounded-xl hover:bg-white/10 transition-all text-left group ${
+                        className={`w-full flex items-center gap-2.5 p-2 rounded-xl bg-white/65 hover:bg-white border border-sky-200/70 transition-all text-left group shadow-2xs ${
                             isCollapsed ? "justify-center" : ""
                         }`}
                         title={displayName}
                     >
                         <div className="relative shrink-0">
-                            <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-[#155EEF] to-[#0B2854] flex items-center justify-center font-bold text-white shadow-sm text-xs ring-1 ring-[#F5C451]/50">
+                            <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-[#0284C7] to-[#38BDF8] flex items-center justify-center font-bold text-white shadow-xs text-[13px] ring-1 ring-sky-200">
                                 {displayName.charAt(0).toUpperCase()}
                             </div>
-                            <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 ring-2 ring-[#071B3A] absolute -bottom-0.5 -right-0.5"></span>
+                            <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 ring-2 ring-white absolute -bottom-0.5 -right-0.5"></span>
                         </div>
 
                         {!isCollapsed && (
                             <>
                                 <div className="flex-1 min-w-0">
-                                    <p className="text-xs font-bold text-white truncate leading-snug">{displayName}</p>
-                                    <p className="text-[11px] text-blue-200/75 truncate">{displaySub}</p>
+                                    <p className="text-[13.5px] font-bold text-[#0F3557] truncate leading-snug">{displayName}</p>
+                                    <p className="text-[12px] text-[#0284C7] font-medium truncate">{displaySub}</p>
                                 </div>
                                 <i
-                                    className={`fa-solid fa-chevron-up text-[10px] text-blue-200/70 transition-transform duration-200 ${
-                                        profileDropdownOpen ? "rotate-180 text-[#F5C451]" : ""
+                                    className={`fa-solid fa-chevron-up text-[11px] text-[#0284C7]/70 transition-transform duration-200 ${
+                                        profileDropdownOpen ? "rotate-180 text-[#0369A1]" : ""
                                     }`}
                                 ></i>
                             </>
@@ -712,17 +712,17 @@ export default function AdminSidebar() {
                                 animate={{ opacity: 1, y: 0, scale: 1 }}
                                 exit={{ opacity: 0, y: 8, scale: 0.96 }}
                                 transition={{ duration: 0.14 }}
-                                className={`absolute bottom-full mb-2.5 bg-[#071B3A] border border-[#D9A62E]/30 rounded-2xl p-2.5 shadow-2xl z-50 text-xs w-60 ${
+                                className={`absolute bottom-full mb-2.5 bg-white border border-sky-200 rounded-2xl p-2.5 shadow-2xl z-50 text-[13.5px] w-64 ${
                                     isCollapsed ? "left-16" : "left-0"
                                 }`}
                             >
-                                <div className="flex items-center gap-2.5 px-2 pb-2.5 mb-2 border-b border-white/10">
-                                    <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-[#155EEF] to-[#0B2854] flex items-center justify-center font-bold text-white text-xs ring-1 ring-[#F5C451]/50 shrink-0">
+                                <div className="flex items-center gap-2.5 px-2 pb-2.5 mb-2 border-b border-sky-100">
+                                    <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-[#0284C7] to-[#38BDF8] flex items-center justify-center font-bold text-white text-[13px] shrink-0">
                                         {displayName.charAt(0).toUpperCase()}
                                     </div>
                                     <div className="min-w-0">
-                                        <p className="font-bold text-white truncate">{displayName}</p>
-                                        <span className="inline-block text-[10px] text-[#071B3A] font-bold bg-[#F5C451] px-1.5 py-0.5 rounded mt-0.5">
+                                        <p className="font-bold text-[#0F3557] truncate">{displayName}</p>
+                                        <span className="inline-block text-[11px] text-[#0369A1] font-bold bg-sky-100 px-2 py-0.5 rounded mt-0.5">
                                             {roleLabel}
                                         </span>
                                     </div>
@@ -732,17 +732,17 @@ export default function AdminSidebar() {
                                     <Link
                                         href="/profile"
                                         onClick={() => setProfileDropdownOpen(false)}
-                                        className="flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-blue-100 hover:text-white hover:bg-white/10 transition-colors font-medium"
+                                        className="flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-[#0F3557] hover:text-[#0369A1] hover:bg-sky-50 transition-colors font-medium"
                                     >
-                                        <i className="fa-solid fa-user-gear text-[#F5C451] w-4 text-center"></i>
+                                        <i className="fa-solid fa-user-gear text-[#0284C7] w-4 text-center"></i>
                                         โปรไฟล์ของฉัน
                                     </Link>
                                     <Link
                                         href="/"
                                         onClick={() => setProfileDropdownOpen(false)}
-                                        className="flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-blue-100 hover:text-white hover:bg-white/10 transition-colors font-medium"
+                                        className="flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-[#0F3557] hover:text-[#0369A1] hover:bg-sky-50 transition-colors font-medium"
                                     >
-                                        <i className="fa-solid fa-house text-sky-300 w-4 text-center"></i>
+                                        <i className="fa-solid fa-house text-sky-500 w-4 text-center"></i>
                                         กลับหน้าเว็บไซต์หลัก
                                     </Link>
                                     <button
@@ -750,9 +750,9 @@ export default function AdminSidebar() {
                                             setProfileDropdownOpen(false);
                                             handleLogout();
                                         }}
-                                        className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-rose-300 hover:text-rose-200 hover:bg-rose-500/15 transition-colors font-semibold"
+                                        className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-rose-600 hover:bg-rose-50 transition-colors font-semibold"
                                     >
-                                        <i className="fa-solid fa-right-from-bracket text-rose-400 w-4 text-center"></i>
+                                        <i className="fa-solid fa-right-from-bracket text-rose-500 w-4 text-center"></i>
                                         ออกจากระบบ
                                     </button>
                                 </div>
