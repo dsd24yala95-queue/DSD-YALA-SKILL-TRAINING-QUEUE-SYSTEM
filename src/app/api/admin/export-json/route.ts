@@ -85,14 +85,102 @@ const PROVINCE_CODE_TO_NAME: Record<string, string> = {
     "10": "กรุงเทพมหานคร",
 };
 
+function formatIsoDateTimeParts(y: number, m: number, d: number, hh = 0, mm = 0, ss = 0, fallback = "0001-01-01T00:00:00"): string {
+    if (!Number.isInteger(y) || !Number.isInteger(m) || !Number.isInteger(d)) return fallback;
+    // Convert Buddhist Era (พ.ศ.) to Christian Era (ค.ศ.) if year >= 2400 and <= 2700
+    let year = y;
+    if (year >= 2400 && year <= 2700) {
+        year -= 543;
+    }
+    // C# System.DateTime strictly accepts years 0001..9999
+    if (year < 1 || year > 9999 || m < 1 || m > 12 || d < 1 || d > 31) return fallback;
+    const check = new Date(Date.UTC(year, m - 1, d, hh, mm, ss));
+    if (isNaN(check.getTime()) || check.getUTCFullYear() !== year || check.getUTCMonth() !== m - 1 || check.getUTCDate() !== d) {
+        return fallback;
+    }
+    const pad = (n: number, len = 2) => String(n).padStart(len, "0");
+    return `${pad(year, 4)}-${pad(m)}-${pad(d)}T${pad(hh)}:${pad(mm)}:${pad(ss)}`;
+}
+
 function toValidIsoDateTime(val: unknown, fallback = "0001-01-01T00:00:00"): string {
-    if (!val) return fallback;
+    if (val === null || val === undefined) return fallback;
+    if (val instanceof Date) {
+        if (isNaN(val.getTime())) return fallback;
+        return formatIsoDateTimeParts(
+            val.getUTCFullYear(),
+            val.getUTCMonth() + 1,
+            val.getUTCDate(),
+            val.getUTCHours(),
+            val.getUTCMinutes(),
+            val.getUTCSeconds(),
+            fallback
+        );
+    }
+
     const raw = String(val).trim();
     if (!raw) return fallback;
-    const normalized = /^\d{4}-\d{2}-\d{2}$/.test(raw) ? `${raw}T00:00:00` : raw;
-    const parsed = new Date(normalized);
+
+    // 1. Handle Excel serial date numbers (e.g. "35972" -> 1998-06-26T00:00:00)
+    if (/^\d{4,5}(\.\d+)?$/.test(raw)) {
+        const serial = Number(raw);
+        if (serial >= 1 && serial <= 80000) {
+            const ms = Math.round((serial - 25569) * 86400 * 1000);
+            const dt = new Date(ms);
+            if (!isNaN(dt.getTime())) {
+                return formatIsoDateTimeParts(
+                    dt.getUTCFullYear(),
+                    dt.getUTCMonth() + 1,
+                    dt.getUTCDate(),
+                    0,
+                    0,
+                    0,
+                    fallback
+                );
+            }
+        }
+        return fallback;
+    }
+
+    // 2. Handle YYYY-MM-DD or YYYY-MM-DDTHH:mm:ss (preserve exact calendar date without UTC shift)
+    const isoMatch = raw.match(/^(\d{4})-(\d{1,2})-(\d{1,2})(?:[T\s](\d{1,2}):(\d{1,2})(?::(\d{1,2}))?)?/);
+    if (isoMatch) {
+        return formatIsoDateTimeParts(
+            Number(isoMatch[1]),
+            Number(isoMatch[2]),
+            Number(isoMatch[3]),
+            isoMatch[4] ? Number(isoMatch[4]) : 0,
+            isoMatch[5] ? Number(isoMatch[5]) : 0,
+            isoMatch[6] ? Number(isoMatch[6]) : 0,
+            fallback
+        );
+    }
+
+    // 3. Handle DD/MM/YYYY or DD-MM-YYYY (Thai standard date format, supports both ค.ศ. and พ.ศ.)
+    const dmyMatch = raw.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})$/);
+    if (dmyMatch) {
+        return formatIsoDateTimeParts(
+            Number(dmyMatch[3]),
+            Number(dmyMatch[2]),
+            Number(dmyMatch[1]),
+            0,
+            0,
+            0,
+            fallback
+        );
+    }
+
+    // 4. Fallback generic JS Date parser with strict C# year bounds (0001..9999)
+    const parsed = new Date(raw);
     if (isNaN(parsed.getTime())) return fallback;
-    return parsed.toISOString().slice(0, 19);
+    return formatIsoDateTimeParts(
+        parsed.getUTCFullYear(),
+        parsed.getUTCMonth() + 1,
+        parsed.getUTCDate(),
+        parsed.getUTCHours(),
+        parsed.getUTCMinutes(),
+        parsed.getUTCSeconds(),
+        fallback
+    );
 }
 
 function mapProvinceText(codeOrName: string | undefined | null): string {
