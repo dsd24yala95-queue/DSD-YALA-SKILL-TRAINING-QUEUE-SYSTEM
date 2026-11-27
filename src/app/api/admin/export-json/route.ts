@@ -73,17 +73,11 @@ const DSD_FIELD_ORDER = [
 ] as const;
 
 import { checkStaffAuth } from "@/lib/auth-guard";
-
-const PROVINCE_CODE_TO_NAME: Record<string, string> = {
-    "95": "ยะลา",
-    "94": "ปัตตานี",
-    "96": "นราธิวาส",
-    "90": "สงขลา",
-    "91": "สตูล",
-    "92": "ตรัง",
-    "93": "พัทลุง",
-    "10": "กรุงเทพมหานคร",
-};
+import {
+    PROVINCE_CODE_TO_NAME,
+    resolveProvinceCode,
+    resolveDopaAddressCodes,
+} from "@/lib/dopaAddressCodes";
 
 function formatIsoDateTimeParts(y: number, m: number, d: number, hh = 0, mm = 0, ss = 0, fallback = "0001-01-01T00:00:00"): string {
     if (!Number.isInteger(y) || !Number.isInteger(m) || !Number.isInteger(d)) return fallback;
@@ -377,13 +371,28 @@ export async function GET(req: Request) {
                 };
             }
 
-            // Default: strict 50-field jsonobj.cs schema (with valid ISO DateTime for C# DateTime fields)
+            // Default: strict 50-field jsonobj.cs schema (with valid ISO DateTime & DOPA 2-digit address codes)
+            const { provinceCode: provCode, districtCode: distCode, subdistrictCode: subCode } = resolveDopaAddressCodes(
+                profile.reg_address_province,
+                profile.reg_address_district,
+                profile.reg_address_subdistrict
+            );
+            const workProvCode = resolveProvinceCode(profile.work_province);
+
             const ordered: Record<string, any> = {};
             for (const field of DSD_FIELD_ORDER) {
                 if (field === "reg_birth") {
                     ordered[field] = toValidIsoDateTime((profile as any)[field], "0001-01-01T00:00:00");
                 } else if (field === "regist_date") {
                     ordered[field] = toValidIsoDateTime((profile as any)[field], new Date().toISOString().slice(0, 19));
+                } else if (field === "reg_address_province") {
+                    ordered[field] = provCode;
+                } else if (field === "reg_address_district") {
+                    ordered[field] = distCode;
+                } else if (field === "reg_address_subdistrict") {
+                    ordered[field] = subCode;
+                } else if (field === "work_province") {
+                    ordered[field] = workProvCode;
                 } else {
                     ordered[field] = (profile as any)[field] ?? "";
                 }
