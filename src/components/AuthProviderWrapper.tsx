@@ -1,7 +1,7 @@
 "use client";
 
 import { AuthProvider } from "@/context/AuthContext";
-import { SessionProvider } from "next-auth/react";
+import { SessionProvider } from "@/lib/auth-client";
 
 export default function AuthProviderWrapper({ children }: { children: React.ReactNode }) {
     return (

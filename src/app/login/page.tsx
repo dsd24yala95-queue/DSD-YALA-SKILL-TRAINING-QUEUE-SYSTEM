@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { motion } from "framer-motion";
 import { toast } from "sonner";
-import { signIn } from "next-auth/react";
+import { signIn } from "@/lib/auth-client";
 import { useAuth } from "@/context/AuthContext";
 
 export default function LoginPage() {

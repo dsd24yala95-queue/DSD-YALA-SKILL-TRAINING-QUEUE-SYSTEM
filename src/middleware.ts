@@ -1,5 +1,5 @@
-import { getToken } from "next-auth/jwt";
 import { NextRequest, NextResponse } from "next/server";
+import { getTokenFromRequest } from "@/lib/auth-session";
 
 const STAFF_ROLES = ["admin", "officer_training", "officer_test", "officer_registrar"];
 
@@ -13,21 +13,13 @@ function hasStaffRole(userRole?: string | null): boolean {
 
 export async function middleware(req: NextRequest) {
     try {
-        const token = await getToken({
-            req,
-            secret: process.env.NEXTAUTH_SECRET || (process.env.NODE_ENV === "production" ? undefined : "your-secret-key-for-dev"),
-        });
-
-        if (!token || (token as { expired?: boolean }).expired) {
-            const loginUrl = new URL("/login/admin", req.url);
-            return NextResponse.redirect(loginUrl);
+        const token = await getTokenFromRequest(req);
+        if (!token) {
+            return NextResponse.redirect(new URL("/login/admin", req.url));
         }
-
-        const role = (token.role as string | undefined) ?? null;
-        if (!hasStaffRole(role)) {
+        if (!hasStaffRole(token.role)) {
             return NextResponse.redirect(new URL("/", req.url));
         }
-
         return NextResponse.next();
     } catch (error) {
         console.error("[Middleware Error]:", error);

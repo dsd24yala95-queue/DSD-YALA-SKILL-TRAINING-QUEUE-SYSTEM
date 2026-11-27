@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import bcrypt from "bcryptjs";
-import { getServerSession } from "next-auth";
+import { getServerSession } from "@/lib/auth-session";
 import { authOptions } from "@/lib/auth-options";
 
 export async function POST(req: Request) {

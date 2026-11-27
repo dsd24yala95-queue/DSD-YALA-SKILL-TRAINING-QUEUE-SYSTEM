@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { getServerSession } from "next-auth";
+import { getServerSession } from "@/lib/auth-session";
 import { authOptions } from "@/lib/auth-options";
 import { STAFF_ROLES, hasStaffPermission, isSuperAdmin } from "@/lib/auth-guard";
 import bcrypt from "bcryptjs";

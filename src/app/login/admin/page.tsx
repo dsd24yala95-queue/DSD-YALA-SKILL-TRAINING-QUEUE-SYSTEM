@@ -31,7 +31,7 @@ export default function AdminLoginPage() {
         const toastId = toast.loading("กำลังเข้าสู่ระบบแอดมิน...");
 
         try {
-            const { signIn } = await import("next-auth/react");
+            const { signIn } = await import("@/lib/auth-client");
             const res = await signIn("credentials", {
                 phoneNumber: username.trim(),
                 password,

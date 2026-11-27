@@ -1,4 +1,4 @@
-import { getServerSession } from "next-auth";
+import { getServerSession } from "@/lib/auth-session";
 import { authOptions } from "@/lib/auth-options";
 import { NextResponse } from "next/server";
 

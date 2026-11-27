@@ -6,7 +6,7 @@ import Link from "next/link";
 import { buildProfileJson } from "@/lib/jsonEngine";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { signIn } from "next-auth/react";
+import { signIn } from "@/lib/auth-client";
 import { SOUTHERN_ADDRESS_DB } from "@/lib/addressDb";
 
 interface FormData {

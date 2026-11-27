@@ -6,7 +6,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
 import { getUserQueues, QueueItem } from "@/lib/services/db-service";
-import { useSession } from "next-auth/react";
+import { useSession } from "@/lib/auth-client";
 import Image from "next/image";
 import { parseProfileJson } from "@/lib/jsonEngine";
 import { toast } from "sonner";
