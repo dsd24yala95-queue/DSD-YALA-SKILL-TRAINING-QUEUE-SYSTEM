@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>บทพูดนำเสนอ & คู่มือ Demo สด — สพร.24 ยะลา</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Anuphan', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans Thai', sans-serif;
+      background: #071b3a;
+      color: #f8fafc;
+      line-height: 1.65;
+      padding: 18px 14px 60px;
+    }
+    .container { max-width: 760px; margin: 0 auto; }
+    header {
+      background: linear-gradient(135deg, #0b2854, #1d4ed8);
+      border: 1px solid rgba(255,255,255,0.18);
+      border-radius: 18px;
+      padding: 20px;
+      margin-bottom: 18px;
+    }
+    header h1 { font-size: 20px; font-weight: 800; color: #f5c451; }
+    header p { font-size: 14px; color: #dbeafe; margin-top: 4px; }
+    .section-title {
+      font-size: 16px;
+      font-weight: 800;
+      color: #f5c451;
+      margin: 22px 0 10px;
+      padding-left: 10px;
+      border-left: 4px solid #f5c451;
+    }
+    .card {
+      background: rgba(255,255,255,0.06);
+      border: 1px solid rgba(255,255,255,0.13);
+      border-radius: 14px;
+      padding: 15px 16px;
+      margin-bottom: 12px;
+    }
+    .slide-tag {
+      display: inline-block;
+      font-size: 12px;
+      font-weight: 800;
+      color: #071b3a;
+      background: #f5c451;
+      padding: 2px 10px;
+      border-radius: 999px;
+      margin-bottom: 6px;
+    }
+    .slide-name { font-size: 15px; font-weight: 700; color: #93c5fd; margin-bottom: 6px; }
+    .script { font-size: 16px; color: #f8fafc; }
+    .qa-q { font-size: 15px; font-weight: 800; color: #fcd34d; margin-bottom: 4px; }
+    .qa-a { font-size: 15px; color: #e2e8f0; }
+    .demo-step { font-size: 15px; margin-bottom: 8px; }
+    .demo-step strong { color: #38bdf8; }
+    .print-btn {
+      display: inline-block;
+      margin-top: 12px;
+      background: #f5c451;
+      color: #071b3a;
+      font-weight: 800;
+      font-size: 13px;
+      border: none;
+      padding: 8px 14px;
+      border-radius: 999px;
+      cursor: pointer;
+    }
+    @media print {
+      body { background: #fff; color: #111; padding: 10px; }
+      header { background: #f1f5f9; color: #071b3a; border-color: #cbd5e1; }
+      header h1 { color: #071b3a; }
+      header p { color: #334155; }
+      .section-title { color: #071b3a; border-color: #1d4ed8; }
+      .card { background: #fff; border-color: #cbd5e1; page-break-inside: avoid; }
+      .slide-name { color: #1d4ed8; }
+      .script, .qa-a { color: #111; }
+      .qa-q { color: #b45309; }
+      .print-btn { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>📝 บทพูดนำเสนอผู้บริหาร (16 สไลด์) &amp; คู่มือ Demo สด</h1>
+      <p>ระบบจัดการคิวและรับสมัครบริการอัจฉริยะ — สพร.24 ยะลา</p>
+      <p style="font-size:13px; margin-top:4px;">URL: https://dsd-yala-skill-queue.dsd24yala-95.workers.dev</p>
+      <button class="print-btn" onclick="window.print()">🖨️ พิมพ์ / บันทึก PDF ถืออ่าน</button>
+    </header>
+
+    <div class="section-title">บทพูดทีละสไลด์ (1–16)</div>
+
+    <div class="card"><span class="slide-tag">สไลด์ 1</span><div class="slide-name">หน้าปก</div><div class="script">สวัสดีครับ/ค่ะ คณะผู้บริหารทุกท่าน วันนี้ขออนุญาตนำเสนอระบบจัดการคิวและรับสมัครบริการอัจฉริยะของ สพร.24 ยะลา ที่ออกแบบมาเพื่อลดเวลารอคอยหน้างาน ลดการกรอกและคีย์ข้อมูลซ้ำ และเชื่อมโยงข้อมูลส่งเข้า DSD DATACENTER ได้โดยตรงครับ/ค่ะ</div></div>
+    <div class="card"><span class="slide-tag">สไลด์ 2</span><div class="slide-name">ปัญหาเดิมและเป้าหมาย</div><div class="script">ที่ผ่านมา งานรับสมัครและจัดคิวหน้างานมักมี 4 ปัญหาหลัก คือ ประชาชนต้องรอนาน กรอกกระดาษซ้ำ เจ้าหน้าที่ต้องคีย์ข้อมูลเข้าระบบใหม่ และปรับรูปถ่าย/เอกสารหลายขั้นตอน ระบบนี้จึงถูกพัฒนาขึ้นเพื่อแก้ปัญหาทั้ง 4 จุดแบบครบวงจรครับ/ค่ะ</div></div>
+    <div class="card"><span class="slide-tag">สไลด์ 3</span><div class="slide-name">ภาพรวมการทำงาน 3 ช่วง (End-to-End)</div><div class="script">ภาพรวมการทำงานแบ่งเป็น 3 ช่วงต่อเนื่องกันครับ ช่วงแรกคือประชาชนสมัครและจองคิวจากมือถือ ช่วงที่สองคือเจ้าหน้าที่รับสมัคร Walk-in ตรวจเอกสาร และเรียกคิว และช่วงที่สามคือการส่งออกข้อมูลเข้า DSD DATACENTER พร้อมดูสถิติผู้บริหารครับ/ค่ะ</div></div>
+    <div class="card"><span class="slide-tag">สไลด์ 4</span><div class="slide-name">ฝั่งประชาชน (1/2) — เข้าสู่ระบบ &amp; สมัครด้วย AI OCR</div><div class="script">ในฝั่งประชาชน เราตัดปัญหาการลืมรหัสผ่านออกไปเลยครับ ผู้สมัครเข้าสู่ระบบด้วยเบอร์โทร 10 หลักและวันเดือนปีเกิด พ.ศ. 8 หลัก ส่วนตอนสมัครสมาชิกใหม่สามารถถ่ายรูปบัตรประชาชนให้ AI อ่านข้อมูลกรอกลงฟอร์มให้อัตโนมัติครับ/ค่ะ</div></div>
+    <div class="card"><span class="slide-tag">สไลด์ 5</span><div class="slide-name">ฝั่งประชาชน (2/2) — จองคิวออนไลน์ Real-time</div><div class="script">เมื่อเข้าสู่ระบบแล้ว ประชาชนจะเห็นรายการเปิดรับสมัครทั้งการฝึกอบรมและทดสอบมาตรฐาน พร้อมวันเปิดรับ-ปิดรับ จำนวนที่นั่งคงเหลือแบบ Real-time และระบบจะป้องกันไม่ให้จองรายการเดิมซ้ำครับ/ค่ะ</div></div>
+    <div class="card"><span class="slide-tag">สไลด์ 6</span><div class="slide-name">LINE OA (1/2) — ผูกบัญชี &amp; แจ้งเตือน Flex Card</div><div class="script">ด้านการสื่อสาร เราเชื่อมต่อ LINE OA (@522kafif) โดยประชาชนแค่พิมพ์เบอร์โทรในแชท LINE ก็ผูกบัญชีได้ทันที ระบบมีมาตรการป้องกันการผูกทับบัญชีผู้อื่น และส่ง Flex Card แจ้งเตือนนัดหมาย รายงานตัว และเรียกคิวอัตโนมัติครับ/ค่ะ</div></div>
+    <div class="card"><span class="slide-tag">สไลด์ 7</span><div class="slide-name">LINE OA (2/2) — แชทสด 2 ทาง &amp; โควต้าข้อความ</div><div class="script">หากประชาชนพิมพ์ข้อความสอบถามเข้ามาใน LINE OA ข้อความจะเข้ามาที่หน้าแชทสดหลังบ้านทันที เจ้าหน้าที่หลายคนสามารถเข้ามาช่วยกันตอบได้จากระบบเดียว โดยเห็นข้อมูลผู้สมัครที่ผูกไว้พร้อมประวัติการสนทนาครับ/ค่ะ</div></div>
+    <div class="card"><span class="slide-tag">สไลด์ 8</span><div class="slide-name">Walk-in (1/3) — อ่านบัตร Smart Card &amp; AI OCR</div><div class="script">สำหรับประชาชนที่เดินเข้ามาหน้างาน (Walk-in) เจ้าหน้าที่สามารถใช้หน้า /admin/walkin เสียบบัตรประชาชนอ่านข้อมูลได้ทั้งบนคอมพิวเตอร์ Windows และมือถือ/แท็บเล็ต Android ผ่าน USB-C OTG หรือจะถ่ายภาพบัตรด้วย AI OCR ก็ได้ครับ/ค่ะ</div></div>
+    <div class="card"><span class="slide-tag">สไลด์ 9</span><div class="slide-name">Walk-in (2/3) — AI ตรวจรูปถ่าย &amp; พิมพ์ใบสมัคร PDF</div><div class="script">อีกจุดเด่นสำคัญในหน้า Walk-in คือระบบ AI ตรวจรูปถ่ายติดบัตรที่ทำงานบนเบราว์เซอร์ทันที ช่วยตรวจใบหน้าตรงและเปลี่ยนพื้นหลังสีน้ำเงินหรือสีขาวตามระเบียบ จากนั้นกดพิมพ์ใบสมัคร PDF ฟอนต์ TH Sarabun ที่มี QR Code ฝังอยู่ได้เลยครับ/ค่ะ</div></div>
+    <div class="card"><span class="slide-tag">สไลด์ 10</span><div class="slide-name">Walk-in (3/3) — ระบบเรียกคิว (ทดสอบมาตรฐาน + สวิตช์ฝึกอบรม)</div><div class="script">ในส่วนหน้าจัดการคิว (/admin/queue) เราออกแบบให้สอดคล้องกับการทำงานจริงของสถาบัน คือใช้ระบบเรียกคิวสำหรับการทดสอบมาตรฐานเป็นหลัก ส่วนการฝึกอบรมจะปิดไว้เป็นค่าเริ่มต้นเพื่อความเรียบร้อย แต่มีสวิตช์เปิด-ปิดบนหัวหน้าเพจให้เปิดใช้ได้ทันทีเมื่อต้องการครับ/ค่ะ</div></div>
+    <div class="card"><span class="slide-tag">สไลด์ 11</span><div class="slide-name">ส่งออกไฟล์ JSON (50 ฟิลด์) เข้า DSD DATACENTER</div><div class="script">ไฮไลต์สำคัญสำหรับงานทะเบียนคือระบบส่งออกไฟล์ JSON 50 ฟิลด์ครับ โครงสร้างข้อมูลถูกจัดเรียงให้ตรงตามมาตรฐานเรียบร้อยแล้ว เจ้าหน้าที่สามารถเลือกติ๊กเฉพาะรายชื่อหรือส่งออกทั้งรุ่น แล้วนำไฟล์ที่ได้ไปอัปโหลดเข้าระบบ DSD DATACENTER ได้เลยครับ/ค่ะ</div></div>
+    <div class="card"><span class="slide-tag">สไลด์ 12</span><div class="slide-name">แดชบอร์ดภาพรวมและระบบวิเคราะห์สถิติ</div><div class="script">สำหรับผู้บริหารและหัวหน้าฝ่าย ระบบมีแดชบอร์ดภาพรวมและหน้าวิเคราะห์สถิติ ช่วยให้เห็นจำนวนสมาชิก สัดส่วนการฝึกอบรมเทียบกับการทดสอบมาตรฐาน หลักสูตรยอดนิยม ช่วงเวลาที่มีผู้มาใช้บริการหนาแน่น และรายงานผลได้ทันทีครับ/ค่ะ</div></div>
+    <div class="card"><span class="slide-tag">สไลด์ 13</span><div class="slide-name">ความปลอดภัยและระบบสิทธิ์เจ้าหน้าที่</div><div class="script">ด้านความปลอดภัยข้อมูลส่วนบุคคล ระบบแบ่งสิทธิ์เจ้าหน้าที่ชัดเจนตามภารกิจ (Admin, ฝึกอบรม, ทดสอบ, ทะเบียน) กำหนดอายุ Session อัตโนมัติ (เจ้าหน้าที่ 1 ชั่วโมง / สมาชิก 24 ชั่วโมง) และตรวจสิทธิ์ทุกคำขอ API ก่อนเข้าถึงข้อมูลครับ/ค่ะ</div></div>
+    <div class="card"><span class="slide-tag">สไลด์ 14</span><div class="slide-name">สถาปัตยกรรม Cloud &amp; สรุปคุณค่า 3 ภาคส่วน</div><div class="script">ระบบทั้งหมดถูกออกแบบบนสถาปัตยกรรม Cloud สมัยใหม่ (Cloudflare Workers) ทำให้ตอบสนองรวดเร็ว รองรับผู้ใช้งานพร้อมกันได้สูง และประหยัดค่าดูแลรักษา โดยสรุปคุณค่าที่ได้กับทั้งประชาชน เจ้าหน้าที่ และผู้บริหารครับ/ค่ะ</div></div>
+    <div class="card"><span class="slide-tag">สไลด์ 15</span><div class="slide-name">ติดตั้งเป็นแอปได้ทันที (PWA + Auto-Update)</div><div class="script">อีกจุดเด่นที่ช่วยให้ใช้งานได้สะดวกเหมือนแอปพลิเคชันจริง คือระบบรองรับเทคโนโลยี PWA สามารถกดติดตั้งเป็นไอคอนแอปบนหน้าจอได้เลย ทั้งบนคอมพิวเตอร์ Windows/Mac, มือถือ Android และ iPhone/iPad (iOS) โดยไม่ต้องผ่าน Store และมีระบบ Auto-Update อัปเดตเวอร์ชันใหม่ให้อัตโนมัติอย่างปลอดภัยครับ/ค่ะ</div></div>
+    <div class="card"><span class="slide-tag">สไลด์ 16</span><div class="slide-name">Live Demo &amp; ถาม-ตอบ</div><div class="script">ลำดับถัดไป ขอเชิญคณะผู้บริหารรับชมการสาธิตการใช้งานจริงบนหน้าเว็บทั้งฝั่งประชาชนและฝั่งเจ้าหน้าที่ หรือทดลองสแกน QR Code เข้าใช้งานได้ที่ลิงก์นี้ได้เลยครับ/ค่ะ และขอรับฟังข้อเสนอแนะเพิ่มเติมครับ/ค่ะ</div></div>
+
+    <div class="section-title">ลำดับการ Demo สด (4 นาที)</div>
+    <div class="card">
+      <div class="demo-step"><strong>นาทีที่ 1 (/login → /booking):</strong> กรอกเบอร์โทร (3-3-4) + วันเกิด พ.ศ. (2-2-4) → โชว์หน้าจองคิวเห็นที่นั่ง Real-time</div>
+      <div class="demo-step"><strong>นาทีที่ 2 (/admin/walkin):</strong> เสียบบัตร Smart Card หรือ OCR → โชว์ AI ตรวจรูปติดบัตร &amp; พิมพ์ใบสมัคร PDF</div>
+      <div class="demo-step"><strong>นาทีที่ 3 (/admin/queue):</strong> ชี้สวิตช์เรียกคิวฝึกอบรม ปิด/เปิด → กดเรียกคิวทดสอบมาตรฐานให้เสียง TTS ประกาศ</div>
+      <div class="demo-step"><strong>นาทีที่ 4 (Export JSON / Dashboard):</strong> โชว์ปุ่มส่งออกไฟล์ JSON 50 ฟิลด์สำหรับอัปโหลดเข้า DSD DATACENTER</div>
+    </div>
+
+    <div class="section-title">Q&amp;A Cheat Sheet (คำถามผู้บริหารที่พบบ่อย)</div>
+    <div class="card"><div class="qa-q">Q1: ประชาชนสูงอายุหรือไม่มีสมาร์ตโฟนจะใช้งานอย่างไร?</div><div class="qa-a">A: เดินเข้าจุด Walk-in ยื่นบัตรประชาชนใบเดียว เจ้าหน้าที่เสียบบัตร Smart Card (หรือถ่ายรูป OCR) ออกคิวและพิมพ์ใบสมัครให้ทันทีครับ</div></div>
+    <div class="card"><div class="qa-q">Q2: ต้องคีย์ข้อมูลเข้า DSD DATACENTER ซ้ำไหม?</div><div class="qa-a">A: ไม่ต้องคีย์ใหม่ครับ ระบบส่งออกไฟล์ JSON ครบ 50 ฟิลด์ นำไปอัปโหลดเข้าระบบ DSD DATACENTER ได้เลย</div></div>
+    <div class="card"><div class="qa-q">Q3: ต้องเสียค่าอัปโหลดแอปขึ้น App Store / Play Store ไหม?</div><div class="qa-a">A: ไม่ต้องครับ ระบบเป็น PWA ติดตั้งเป็นแอปได้ทั้งคอมพิวเตอร์, Android และ iOS โดยไม่ต้องผ่าน Store พร้อมระบบ Auto-Update อัตโนมัติ</div></div>
+    <div class="card"><div class="qa-q">Q4: คนใช้พร้อมกันเยอะหรือเน็ตช้าจะล่มไหม?</div><div class="qa-a">A: โฮสต์บน Cloudflare Workers รองรับผู้ใช้งานพร้อมกันได้สูง และมีโหมดรองรับออฟไลน์เบื้องต้นผ่าน PWA ครับ</div></div>
+    <div class="card"><div class="qa-q">Q5: ความปลอดภัยข้อมูลส่วนบุคคล (PDPA) เป็นอย่างไร?</div><div class="qa-a">A: แยกสิทธิ์เจ้าหน้าที่ตามภารกิจ จำกัดอายุ Session อัตโนมัติ (เจ้าหน้าที่ 1 ชม. / สมาชิก 24 ชม.) ตรวจสิทธิ์ทุก API และป้องกันการผูก LINE ทับบัญชีผู้อื่นครับ</div></div>
+  </div>
+</body>
+</html>

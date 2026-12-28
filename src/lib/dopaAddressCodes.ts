@@ -242,3 +242,51 @@ export function resolveDopaAddressCodes(
 
     return { provinceCode, districtCode, subdistrictCode };
 }
+
+/**
+ * Reverse-maps 2-digit DOPA codes (e.g. "95", "01", "04") back to
+ * Thai district & subdistrict names used by UI dropdowns (e.g. "เมืองยะลา", "ลิดล").
+ */
+export function resolveDopaAddressNames(
+    provInput: unknown,
+    distInput: unknown,
+    subInput: unknown
+): { provinceCode: string; districtName: string; subdistrictName: string } {
+    const provinceCode = resolveProvinceCode(provInput);
+    const rawDist = String(distInput ?? "").trim();
+    const rawSub = String(subInput ?? "").trim();
+
+    const provTree = provinceCode ? DOPA_ADDRESS_TREE[provinceCode] : undefined;
+    if (!provTree) {
+        return { provinceCode, districtName: rawDist, subdistrictName: rawSub };
+    }
+
+    let districtName = rawDist;
+    let matchedDistEntry: DopaDistrictEntry | undefined;
+
+    if (/^\d{2}$/.test(rawDist)) {
+        const found = Object.entries(provTree).find(([, entry]) => entry.code === rawDist);
+        if (found) {
+            districtName = found[0];
+            matchedDistEntry = found[1];
+        }
+    } else if (rawDist) {
+        const cleanedDist = cleanAdminName(rawDist, "dist");
+        if (provTree[cleanedDist]) {
+            districtName = cleanedDist;
+            matchedDistEntry = provTree[cleanedDist];
+        }
+    }
+
+    let subdistrictName = rawSub;
+    if (matchedDistEntry && /^\d{2}$/.test(rawSub)) {
+        const foundSub = Object.entries(matchedDistEntry.subs).find(([, code]) => code === rawSub);
+        if (foundSub) {
+            subdistrictName = foundSub[0];
+        }
+    } else if (rawSub) {
+        subdistrictName = cleanAdminName(rawSub, "sub");
+    }
+
+    return { provinceCode, districtName, subdistrictName };
+}

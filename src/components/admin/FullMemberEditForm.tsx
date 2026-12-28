@@ -1,5 +1,8 @@
 import React, { useState } from 'react';
 import { parseProfileJson, buildProfileJson } from "@/lib/jsonEngine";
+import { toPhotoDataUrl } from "@/lib/smartcard-client";
+import IdPhotoVerifyModal from "@/components/shared/IdPhotoVerifyModal";
+import ThaiBirthDateInput from "@/components/shared/ThaiBirthDateInput";
 
 const SOUTHERN_ADDRESS_DB: Record<string, Record<string, Record<string, string>>> = {
   "95": {
@@ -47,16 +50,36 @@ export default function FullMemberEditForm({
   initialData, 
   onSave, 
   onCancel, 
-  saving 
+  saving,
+  autoHeight = false,
+  submitLabel,
 }: { 
   initialData: any; 
   onSave: (data: any) => void; 
   onCancel: () => void;
   saving: boolean;
+  autoHeight?: boolean;
+  submitLabel?: string;
 }) {
   const [activeTab, setActiveTab] = useState(1);
-  const [formData, setFormData] = useState<any>({
-    ...parseProfileJson(initialData.profileJson || "{}")
+  const [pendingPhotoFile, setPendingPhotoFile] = useState<File | null>(null);
+  const [formData, setFormData] = useState<any>(() => {
+    const rawSource = initialData?.profileJson
+      ? initialData.profileJson
+      : initialData && Object.keys(initialData).length > 0
+        ? JSON.stringify(initialData)
+        : "{}";
+    const parsed = parseProfileJson(rawSource);
+    const db = SOUTHERN_ADDRESS_DB[parsed.reg_address_province];
+    const autoPostcode =
+      !parsed.postcode && db && db[parsed.reg_address_district]
+        ? db[parsed.reg_address_district][parsed.reg_address_subdistrict] || ""
+        : parsed.postcode;
+    return {
+      ...parsed,
+      reg_birth: parsed.reg_birth ? String(parsed.reg_birth).slice(0, 10) : "",
+      postcode: autoPostcode,
+    };
   });
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
@@ -91,8 +114,16 @@ export default function FullMemberEditForm({
   const subdistricts = (dbProvince && formData.reg_address_district && dbProvince[formData.reg_address_district]) 
         ? Object.keys(dbProvince[formData.reg_address_district]) : [];
 
+  const tabCompleted: Record<number, boolean> = {
+    1: Boolean(formData.reg_firstname && formData.reg_lastname && formData.reg_citizenid && formData.reg_telephone),
+    2: Boolean(formData.reg_address_province && formData.reg_address_district),
+    3: Boolean(formData.reg_education),
+    4: Boolean(formData.work_state === "0" || (formData.work_state === "1" && (formData.work_occupation || formData.work_place))),
+    5: Boolean(formData.info_type),
+  };
+
   return (
-    <form onSubmit={handleSubmit} className="flex flex-col h-full bg-slate-50/50">
+    <form onSubmit={handleSubmit} className={`flex flex-col bg-slate-50/50 ${autoHeight ? "" : "h-full"}`}>
       {/* Tabs Header */}
       <div className="flex border-b border-slate-200 bg-white sticky top-0 z-10 overflow-x-auto rounded-t-3xl">
         {[
@@ -106,23 +137,65 @@ export default function FullMemberEditForm({
                 key={tab.id}
                 type="button"
                 onClick={() => setActiveTab(tab.id)}
-                className={`px-4 py-3 text-sm font-bold whitespace-nowrap transition-all border-b-2 ${
+                className={`px-4 py-3 text-sm font-bold whitespace-nowrap transition-all border-b-2 flex items-center gap-1.5 ${
                     activeTab === tab.id 
                     ? "text-indigo-600 border-indigo-600 bg-indigo-50/50" 
                     : "text-slate-500 border-transparent hover:text-slate-700 hover:bg-slate-50"
                 }`}
             >
-                <i className={`fa-solid ${tab.icon} mr-2`}></i> {tab.label}
+                <i className={`fa-solid ${tab.icon}`}></i>
+                <span>{tab.label}</span>
+                {tabCompleted[tab.id] && (
+                  <i className="fa-solid fa-circle-check text-emerald-500 text-xs" title="กรอกข้อมูลสำคัญครบแล้ว"></i>
+                )}
             </button>
         ))}
       </div>
 
       {/* Tabs Content */}
-      <div className="p-6 flex-1 overflow-y-auto">
+      <div className={`p-6 flex-1 ${autoHeight ? "" : "overflow-y-auto"}`}>
         
         {/* Tab 1: Personal */}
         {activeTab === 1 && (
             <div className="space-y-4 animate-in fade-in slide-in-from-bottom-2">
+                <div className="flex items-center justify-between gap-4 p-3 rounded-2xl bg-white border border-slate-200">
+                    <div className="flex items-center gap-4 min-w-0">
+                        {toPhotoDataUrl(formData.profileImage) ? (
+                            <img
+                                src={toPhotoDataUrl(formData.profileImage)!}
+                                alt="รูปถ่ายผู้สมัคร"
+                                className="w-16 h-20 rounded-xl object-cover border border-slate-200 shadow-xs bg-slate-50 shrink-0"
+                            />
+                        ) : (
+                            <div className="w-16 h-20 rounded-xl border border-dashed border-slate-300 bg-slate-50 flex flex-col items-center justify-center text-slate-400 shrink-0">
+                                <i className="fa-solid fa-user text-lg"></i>
+                                <span className="text-[10px] mt-1">ไม่มีรูป</span>
+                            </div>
+                        )}
+                        <div className="text-xs text-slate-600 min-w-0">
+                            <p className="font-bold text-slate-800">ภาพถ่ายผู้สมัคร (มาตรฐาน DSD 50 ฟิลด์)</p>
+                            <p className="text-[11px] text-slate-400 mt-0.5">
+                                {toPhotoDataUrl(formData.profileImage)
+                                    ? "พร้อมบันทึกและส่งออก (รูปจากบัตรประชาชนไม่ต้องตรวจซ้ำ)"
+                                    : "อัปโหลดรูปถ่ายติดบัตร (ระบบตรวจใบหน้า/พื้นหลังและครอป 1:1.5 ให้อัตโนมัติ)"}
+                            </p>
+                        </div>
+                    </div>
+                    <label className="px-3.5 py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-xs font-bold cursor-pointer transition-colors shrink-0 flex items-center gap-1.5">
+                        <i className="fa-solid fa-camera"></i>
+                        <span>{toPhotoDataUrl(formData.profileImage) ? "เปลี่ยนรูป" : "อัปโหลดรูป"}</span>
+                        <input
+                            type="file"
+                            accept="image/*"
+                            onChange={(e) => {
+                                const file = e.target.files?.[0];
+                                if (file) setPendingPhotoFile(file);
+                                e.target.value = "";
+                            }}
+                            className="hidden"
+                        />
+                    </label>
+                </div>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div>
                         <label className="text-xs font-bold text-slate-600 mb-1 block">คำนำหน้าชื่อ (TH)</label>
@@ -163,8 +236,13 @@ export default function FullMemberEditForm({
                         <input required type="text" maxLength={13} name="reg_citizenid" value={formData.reg_citizenid} onChange={handleChange} className="w-full px-3 py-2 border rounded-xl bg-white text-sm" />
                     </div>
                     <div>
-                        <label className="text-xs font-bold text-slate-600 mb-1 block">วันเกิด *</label>
-                        <input required type="date" name="reg_birth" value={formData.reg_birth} onChange={handleChange} className="w-full px-3 py-2 border rounded-xl bg-white text-sm" />
+                        <label className="text-xs font-bold text-slate-600 mb-1 block">วันเกิด (พ.ศ.) *</label>
+                        <ThaiBirthDateInput
+                            value={formData.reg_birth}
+                            onChange={(val) => setFormData((prev: any) => ({ ...prev, reg_birth: val }))}
+                            variant="light"
+                            required
+                        />
                     </div>
                     <div>
                         <label className="text-xs font-bold text-slate-600 mb-1 block">เพศ</label>
@@ -379,11 +457,20 @@ export default function FullMemberEditForm({
 
       {/* Footer */}
       <div className="flex gap-3 p-4 bg-white border-t border-slate-200 rounded-b-3xl">
-          <button type="button" onClick={onCancel} className="flex-1 py-3 rounded-xl bg-slate-100 text-slate-600 font-bold hover:bg-slate-200 transition-all">ยกเลิก</button>
-          <button type="submit" disabled={saving} className="flex-1 py-3 rounded-xl bg-indigo-600 text-white font-bold hover:bg-indigo-700 transition-all shadow-lg shadow-indigo-200 flex justify-center items-center gap-2">
-              {saving ? <span className="loading loading-spinner loading-sm"></span> : <i className="fa-solid fa-floppy-disk"></i>} บันทึกข้อมูล
+          <button type="button" onClick={onCancel} className="px-5 py-3 rounded-xl bg-slate-100 text-slate-600 text-sm font-bold hover:bg-slate-200 transition-all shrink-0">ล้างค่า / ยกเลิก</button>
+          <button type="submit" disabled={saving} className="flex-1 py-3 rounded-xl bg-indigo-600 text-white text-sm font-bold hover:bg-indigo-700 transition-all shadow-lg shadow-indigo-200 flex justify-center items-center gap-2">
+              {saving ? <span className="loading loading-spinner loading-sm"></span> : <i className="fa-solid fa-floppy-disk"></i>} {submitLabel || "บันทึกข้อมูล"}
           </button>
       </div>
+      <IdPhotoVerifyModal
+        file={pendingPhotoFile}
+        onCancel={() => setPendingPhotoFile(null)}
+        onConfirm={(_, dataUrl) => {
+          setPendingPhotoFile(null);
+          const rawBase64 = dataUrl.replace(/^data:image\/\w+;base64,/, "");
+          setFormData((prev: any) => ({ ...prev, profileImage: rawBase64 }));
+        }}
+      />
     </form>
   );
 }

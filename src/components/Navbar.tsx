@@ -5,6 +5,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
+import { useNotifications } from "@/context/NotificationContext";
 import NotificationsMenu from "@/components/NotificationsMenu";
 
 const navLinks = [
@@ -20,8 +21,8 @@ export default function Navbar() {
     const [mounted, setMounted] = useState(false);
     const [mobileOpen, setMobileOpen] = useState(false);
     const [scrolled, setScrolled] = useState(false);
-    const [unreadCount, setUnreadCount] = useState(0);
     const { user, profile, logout } = useAuth();
+    const { unreadCount } = useNotifications();
 
     const isHome = pathname === "/";
 
@@ -34,34 +35,6 @@ export default function Navbar() {
         window.addEventListener("scroll", handleScroll);
         return () => window.removeEventListener("scroll", handleScroll);
     }, []);
-
-    // Fetch real unread notifications
-    useEffect(() => {
-        const uid = profile?.uid || user?.id;
-        if (!uid) {
-            setUnreadCount(0);
-            return;
-        }
-
-        const fetchNotifications = async () => {
-            try {
-                const res = await fetch(`/api/notifications?userId=${uid}&_t=${Date.now()}`);
-                if (res.ok) {
-                    const data = await res.json();
-                    if (Array.isArray(data)) {
-                        const count = data.filter((n: any) => !n.read).length;
-                        setUnreadCount(count);
-                    }
-                }
-            } catch (error) {
-                console.error("Failed to fetch unread notifications", error);
-            }
-        };
-
-        fetchNotifications();
-        const intervalId = setInterval(fetchNotifications, 10000);
-        return () => clearInterval(intervalId);
-    }, [profile?.uid, user?.id]);
 
     const isLinkActive = (href: string) => {
         if (href === "/") return pathname === href;

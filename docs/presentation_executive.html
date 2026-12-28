@@ -1,0 +1,1151 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>นำเสนอผู้บริหาร (ฉบับละเอียด 16 สไลด์) — ระบบจัดการคิวและรับสมัครบริการ สพร.24 ยะลา</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --navy: #071b3a;
+      --navy-mid: #0b2854;
+      --blue: #2563eb;
+      --sky: #38bdf8;
+      --indigo: #6366f1;
+      --gold: #f5c451;
+      --gold-dark: #d9a62e;
+      --emerald: #10b981;
+      --slate-50: #f8fafc;
+      --slate-100: #f1f5f9;
+      --slate-600: #475569;
+      --slate-800: #1e293b;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      background: #040d1d;
+      font-family: 'Anuphan', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans Thai', sans-serif;
+      color: #f8fafc;
+      overflow: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .stage {
+      width: 100vw;
+      height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+    }
+
+    .deck {
+      width: 1280px;
+      height: 720px;
+      position: relative;
+      transform-origin: center center;
+      box-shadow: 0 30px 90px rgba(0, 0, 0, 0.65);
+      border-radius: 16px;
+      overflow: hidden;
+      background: var(--navy);
+    }
+
+    .slide {
+      position: absolute;
+      inset: 0;
+      width: 1280px;
+      height: 720px;
+      padding: 48px 60px;
+      display: none;
+      flex-direction: column;
+      justify-content: space-between;
+      overflow: hidden;
+    }
+
+    .slide.active {
+      display: flex;
+      animation: fadeSlide 0.25s ease-out;
+    }
+
+    @keyframes fadeSlide {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .theme-dark {
+      background: radial-gradient(circle at 85% 15%, rgba(37, 99, 235, 0.25), transparent 45%),
+                  radial-gradient(circle at 12% 88%, rgba(99, 102, 241, 0.2), transparent 45%),
+                  linear-gradient(135deg, #051329 0%, #071b3a 50%, #0b2854 100%);
+      color: #f8fafc;
+    }
+
+    .theme-light {
+      background: radial-gradient(circle at 90% 10%, rgba(37, 99, 235, 0.07), transparent 40%),
+                  linear-gradient(160deg, #ffffff 0%, #f1f5f9 100%);
+      color: var(--navy);
+    }
+
+    .slide-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.22);
+      padding-bottom: 14px;
+      margin-bottom: 20px;
+    }
+
+    .theme-dark .slide-header {
+      border-bottom-color: rgba(255, 255, 255, 0.12);
+    }
+
+    .eyebrow {
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--blue);
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .theme-dark .eyebrow { color: var(--gold); }
+
+    .slide-title {
+      font-size: 32px;
+      font-weight: 800;
+      line-height: 1.25;
+      margin-top: 4px;
+    }
+
+    .badge-pill {
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 700;
+      background: rgba(37, 99, 235, 0.12);
+      color: var(--blue);
+      border: 1px solid rgba(37, 99, 235, 0.25);
+      white-space: nowrap;
+    }
+
+    .theme-dark .badge-pill {
+      background: rgba(245, 196, 81, 0.15);
+      color: var(--gold);
+      border-color: rgba(245, 196, 81, 0.35);
+    }
+
+    .slide-body {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+
+    .slide-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 13px;
+      opacity: 0.65;
+      padding-top: 12px;
+      border-top: 1px solid rgba(148, 163, 184, 0.18);
+    }
+
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; align-items: stretch; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; align-items: stretch; }
+
+    .card {
+      border-radius: 18px;
+      padding: 22px;
+      background: #ffffff;
+      border: 1px solid rgba(15, 23, 42, 0.08);
+      box-shadow: 0 10px 28px rgba(15, 23, 42, 0.06);
+    }
+
+    .theme-dark .card {
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      backdrop-filter: blur(12px);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.25);
+    }
+
+    .card-title {
+      font-size: 18px;
+      font-weight: 800;
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .icon-box {
+      width: 38px;
+      height: 38px;
+      border-radius: 11px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+      font-weight: 800;
+      flex-shrink: 0;
+    }
+
+    .bg-blue-soft { background: rgba(37, 99, 235, 0.12); color: var(--blue); }
+    .bg-emerald-soft { background: rgba(16, 185, 129, 0.14); color: #059669; }
+    .bg-amber-soft { background: rgba(245, 158, 11, 0.16); color: #d97706; }
+    .bg-rose-soft { background: rgba(244, 63, 94, 0.12); color: #e11d48; }
+    .bg-indigo-soft { background: rgba(99, 102, 241, 0.14); color: #4f46e5; }
+
+    ul.clean-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      font-size: 15.5px;
+      line-height: 1.55;
+    }
+
+    ul.clean-list li { display: flex; align-items: flex-start; gap: 10px; }
+
+    .bullet {
+      width: 8px;
+      height: 8px;
+      border-radius: 999px;
+      background: var(--blue);
+      margin-top: 8px;
+      flex-shrink: 0;
+    }
+
+    .theme-dark .bullet { background: var(--gold); }
+    .bullet-red { background: #ef4444 !important; }
+    .bullet-green { background: #10b981 !important; }
+
+    .cover-center {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: flex-start;
+      gap: 18px;
+    }
+
+    .cover-kicker {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 18px;
+      border-radius: 999px;
+      background: rgba(245, 196, 81, 0.15);
+      border: 1px solid rgba(245, 196, 81, 0.4);
+      color: var(--gold);
+      font-size: 14px;
+      font-weight: 700;
+    }
+
+    .cover-title { font-size: 44px; font-weight: 800; line-height: 1.2; letter-spacing: -0.01em; }
+    .cover-title span { color: var(--gold); }
+    .cover-sub { font-size: 19px; color: #cbd5e1; line-height: 1.5; }
+    .cover-meta { margin-top: 8px; display: flex; gap: 12px; flex-wrap: wrap; }
+
+    .meta-chip {
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      padding: 10px 16px;
+      border-radius: 12px;
+      font-size: 14px;
+    }
+
+    .shot-frame {
+      border-radius: 16px;
+      overflow: hidden;
+      border: 1px solid rgba(15, 23, 42, 0.12);
+      box-shadow: 0 16px 36px rgba(7, 27, 58, 0.16);
+      background: #071b3a;
+    }
+
+    .theme-dark .shot-frame {
+      border-color: rgba(255, 255, 255, 0.2);
+      box-shadow: 0 22px 50px rgba(0, 0, 0, 0.45);
+    }
+
+    .shot-frame img {
+      display: block;
+      width: 100%;
+      height: auto;
+      object-fit: cover;
+      object-position: top;
+    }
+
+    .shot-caption {
+      font-size: 12px;
+      font-weight: 700;
+      text-align: center;
+      padding: 6px 10px;
+      background: rgba(7, 27, 58, 0.94);
+      color: #cbd5e1;
+    }
+
+    .highlight-bar {
+      margin-top: 18px;
+      padding: 14px 20px;
+      border-radius: 14px;
+      background: rgba(37, 99, 235, 0.08);
+      border-left: 5px solid var(--blue);
+      font-size: 15.5px;
+      font-weight: 600;
+    }
+
+    .theme-dark .highlight-bar {
+      background: rgba(245, 196, 81, 0.12);
+      border-left-color: var(--gold);
+      color: #fef3c7;
+    }
+
+    .flow-step { position: relative; display: flex; flex-direction: column; gap: 10px; }
+    .step-num {
+      width: 40px; height: 40px; border-radius: 12px;
+      background: linear-gradient(135deg, var(--blue), var(--indigo));
+      color: #fff; font-size: 18px; font-weight: 800;
+      display: flex; align-items: center; justify-content: center;
+    }
+
+    .json-pill {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 8px;
+      background: #e2e8f0;
+      color: #0f172a;
+      font-family: ui-monospace, monospace;
+      font-size: 13px;
+      font-weight: 700;
+      margin: 3px 4px 3px 0;
+    }
+
+    /* Speaker Notes Drawer */
+    .notes-panel {
+      position: fixed;
+      bottom: 70px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: min(860px, 92vw);
+      background: rgba(7, 27, 58, 0.96);
+      border: 1px solid rgba(245, 196, 81, 0.45);
+      border-radius: 16px;
+      padding: 16px 22px;
+      color: #f8fafc;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6);
+      backdrop-filter: blur(14px);
+      z-index: 110;
+      display: none;
+    }
+
+    .notes-panel.open { display: block; }
+    .notes-label {
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--gold);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      margin-bottom: 6px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .notes-text { font-size: 15px; line-height: 1.6; color: #e2e8f0; }
+
+    /* Controls Bar */
+    .controls {
+      position: fixed;
+      bottom: 14px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(7, 27, 58, 0.92);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      padding: 7px 14px;
+      border-radius: 999px;
+      backdrop-filter: blur(12px);
+      z-index: 120;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+    }
+
+    .ctrl-btn {
+      background: rgba(255, 255, 255, 0.1);
+      color: #fff;
+      border: none;
+      padding: 7px 13px;
+      border-radius: 999px;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.15s;
+      white-space: nowrap;
+    }
+
+    .ctrl-btn:hover { background: rgba(255, 255, 255, 0.22); }
+    .ctrl-btn.primary { background: var(--blue); }
+    .ctrl-btn.primary:hover { background: #1d4ed8; }
+    .ctrl-btn.active-note { background: var(--gold-dark); color: #071b3a; }
+
+    .counter {
+      font-size: 13px;
+      font-weight: 700;
+      color: #cbd5e1;
+      padding: 0 6px;
+      min-width: 60px;
+      text-align: center;
+    }
+
+    .progress-bar {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      height: 4px;
+      background: linear-gradient(90deg, var(--sky), var(--gold));
+      transition: width 0.25s ease;
+      z-index: 20;
+    }
+
+    /* Overview Grid */
+    .overview {
+      position: fixed;
+      inset: 0;
+      background: rgba(4, 13, 29, 0.95);
+      z-index: 200;
+      display: none;
+      padding: 36px;
+      overflow-y: auto;
+    }
+    .overview.open { display: block; }
+    .overview-grid {
+      max-width: 1220px;
+      margin: 20px auto 0;
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+      gap: 14px;
+    }
+    .ov-card {
+      background: rgba(255, 255, 255, 0.07);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      border-radius: 14px;
+      padding: 16px;
+      cursor: pointer;
+      transition: transform 0.15s, border-color 0.15s;
+    }
+    .ov-card:hover { transform: translateY(-3px); border-color: var(--gold); }
+    .ov-card.current { border-color: var(--sky); background: rgba(56, 189, 248, 0.12); }
+
+    @page { size: 13.333in 7.5in; margin: 0; }
+    @media print {
+      html, body { background: #fff !important; overflow: visible !important; height: auto !important; }
+      .controls, .overview, .progress-bar, .notes-panel { display: none !important; }
+      .stage { display: block !important; width: auto !important; height: auto !important; }
+      .deck { transform: none !important; width: auto !important; height: auto !important; box-shadow: none !important; border-radius: 0 !important; overflow: visible !important; }
+      .slide { position: relative !important; display: flex !important; page-break-after: always; break-after: page; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    }
+  </style>
+</head>
+<body>
+  <div class="stage">
+    <div class="deck" id="deck">
+      <div class="progress-bar" id="progressBar"></div>
+
+      <!-- SLIDE 1: COVER -->
+      <section class="slide theme-dark active" data-title="1. หน้าปก"
+        data-note="สวัสดีครับ/ค่ะ คณะผู้บริหารทุกท่าน วันนี้ขออนุญาตนำเสนอระบบจัดการคิวและรับสมัครบริการอัจฉริยะของ สพร.24 ยะลา ที่ออกแบบมาเพื่อลดเวลารอคอยหน้างาน ลดการกรอกและคีย์ข้อมูลซ้ำ และเชื่อมโยงข้อมูลส่งเข้า DSD DATACENTER ได้โดยตรงครับ/ค่ะ">
+        <div class="slide-body">
+          <div style="display:grid; grid-template-columns: 1.12fr 0.88fr; gap: 34px; align-items: center;">
+            <div class="cover-center">
+              <div style="display:flex; align-items:center; gap:14px;">
+                <img src="./screenshots/logo-seal.png" alt="ตราสัญลักษณ์กรมพัฒนาฝีมือแรงงาน"
+                  style="width:68px; height:68px; object-fit:contain; filter: drop-shadow(0 6px 16px rgba(0,0,0,0.45));" />
+                <div class="cover-kicker">สถาบันพัฒนาฝีมือแรงงาน 24 ยะลา (สพร.24 ยะลา)</div>
+              </div>
+              <h1 class="cover-title">
+                ระบบจัดการคิวและรับสมัครบริการอัจฉริยะ<br />
+                <span>DSD24 Yala Skill Queue</span>
+              </h1>
+              <p class="cover-sub">
+                ยกระดับงานบริการฝึกอบรมและทดสอบมาตรฐานฝีมือแรงงาน สู่ระบบดิจิทัลครบวงจร
+                เชื่อมโยงตั้งแต่ประชาชนจองคิว เจ้าหน้าที่หน้างาน จนถึงส่งออกข้อมูลเข้า DSD DATACENTER
+              </p>
+              <div class="cover-meta">
+                <div class="meta-chip">📱 มือถือ &amp; คอมพิวเตอร์</div>
+                <div class="meta-chip">🪪 Smart Card + AI OCR</div>
+                <div class="meta-chip">💬 LINE OA &amp; เสียงเรียกคิว</div>
+                <div class="meta-chip">📦 JSON เข้า DSD DATACENTER</div>
+              </div>
+            </div>
+            <div class="shot-frame">
+              <img src="./screenshots/home.png" alt="หน้าหลักระบบ DSD24 Yala Skill Queue" />
+              <div class="shot-caption">ภาพหน้าจอจริง: หน้าแรกของระบบ (dsd-yala-skill-queue.dsd24yala-95.workers.dev)</div>
+            </div>
+          </div>
+        </div>
+        <div class="slide-footer">
+          <span>dsd-yala-skill-queue.dsd24yala-95.workers.dev</span>
+          <span>ลูกศร ← → เปลี่ยนหน้า | N ดูบทพูด | F เต็มจอ | G สารบัญ</span>
+        </div>
+      </section>
+
+      <!-- SLIDE 2: PAIN POINTS & STRATEGIC GOALS -->
+      <section class="slide theme-light" data-title="2. ปัญหาเดิมและเป้าหมาย"
+        data-note="ที่ผ่านมา งานรับสมัครและจัดคิวหน้างานมักมี 4 ปัญหาหลัก คือ ประชาชนต้องรอนาน กรอกกระดาษซ้ำ เจ้าหน้าที่ต้องคีย์ข้อมูลเข้าระบบใหม่ และปรับรูปถ่าย/เอกสารหลายขั้นตอน ระบบนี้จึงถูกพัฒนาขึ้นเพื่อแก้ปัญหาทั้ง 4 จุดแบบครบวงจรครับ/ค่ะ">
+        <div class="slide-header">
+          <div>
+            <div class="eyebrow">01 / ที่มาและความจำเป็น</div>
+            <h2 class="slide-title">จากข้อจำกัดหน้างาน สู่ทางออกเชิงดิจิทัล</h2>
+          </div>
+          <span class="badge-pill">Executive Summary</span>
+        </div>
+        <div class="slide-body">
+          <div class="grid-2">
+            <div class="card">
+              <div class="card-title"><span class="icon-box bg-rose-soft">!</span><span>ปัญหาเดิมที่พบในการให้บริการ</span></div>
+              <ul class="clean-list">
+                <li><span class="bullet bullet-red"></span><span>ประชาชนต้องรอคิวนาน และกรอกข้อมูลซ้ำซ้อนในใบสมัครกระดาษ</span></li>
+                <li><span class="bullet bullet-red"></span><span>เจ้าหน้าที่ต้องคีย์ข้อมูลผู้สมัครใหม่เข้าสู่ระบบ เสี่ยงต่อการสะกดผิดและใช้เวลานาน</span></li>
+                <li><span class="bullet bullet-red"></span><span>ขั้นตอนตรวจรูปถ่ายติดบัตรและจัดพิมพ์ใบสมัครต้องทำแยกหลายโปรแกรม</span></li>
+                <li><span class="bullet bullet-red"></span><span>การแจ้งเตือนวันนัดหมายและเรียกคิวหน้างานทำได้ยากเมื่อมีผู้รับบริการจำนวนมาก</span></li>
+              </ul>
+            </div>
+            <div class="card">
+              <div class="card-title"><span class="icon-box bg-emerald-soft">✓</span><span>เป้าหมายของระบบใหม่</span></div>
+              <ul class="clean-list">
+                <li><span class="bullet bullet-green"></span><span><strong>ลดเวลารอคอย:</strong> จองคิวล่วงหน้าและดูสถานะผ่านมือถือได้ทุกที่</span></li>
+                <li><span class="bullet bullet-green"></span><span><strong>ลดงานคีย์ซ้ำ:</strong> อ่านบัตร Smart Card / OCR และส่งออก JSON อัปโหลดเข้า <strong>DSD DATACENTER</strong> ได้เลย</span></li>
+                <li><span class="bullet bullet-green"></span><span><strong>บริการเป็นมาตรฐาน:</strong> AI ตรวจรูปถ่าย + พิมพ์ใบสมัคร PDF (TH Sarabun) มี QR Code</span></li>
+                <li><span class="bullet bullet-green"></span><span><strong>สื่อสารทันที:</strong> แจ้งเตือนผ่าน LINE OA และระบบเสียงเรียกคิวอัตโนมัติ</span></li>
+              </ul>
+            </div>
+          </div>
+        </div>
+        <div class="slide-footer"><span>DSD24 Yala Skill Queue System</span><span>2 / 16</span></div>
+      </section>
+
+      <!-- SLIDE 3: END-TO-END FLOW -->
+      <section class="slide theme-light" data-title="3. ภาพรวมการทำงาน 2 ฝั่ง"
+        data-note="ภาพรวมการทำงานแบ่งเป็น 3 ช่วงต่อเนื่องกันครับ ช่วงแรกคือประชาชนสมัครและจองคิวจากมือถือ ช่วงที่สองคือเจ้าหน้าที่รับสมัคร Walk-in ตรวจเอกสาร และเรียกคิว และช่วงที่สามคือการส่งออกข้อมูลเข้า DSD DATACENTER พร้อมดูสถิติผู้บริหารครับ/ค่ะ">
+        <div class="slide-header">
+          <div>
+            <div class="eyebrow">02 / สถาปัตยกรรมการให้บริการ</div>
+            <h2 class="slide-title">ภาพรวมการทำงานเชื่อมโยง 3 ช่วงแบบ End-to-End</h2>
+          </div>
+          <span class="badge-pill">End-to-End Workflow</span>
+        </div>
+        <div class="slide-body">
+          <div class="grid-3">
+            <div class="card flow-step">
+              <div class="step-num">1</div>
+              <div class="card-title">ประชาชน (Self-Service)</div>
+              <ul class="clean-list">
+                <li><span class="bullet"></span><span>สมัครสมาชิกด้วยกล้องสแกนบัตร (OCR) หรือกรอกข้อมูลออนไลน์</span></li>
+                <li><span class="bullet"></span><span>เข้าสู่ระบบด้วยเบอร์โทร + วันเกิด พ.ศ.</span></li>
+                <li><span class="bullet"></span><span>จองคิวฝึกอบรม / ทดสอบมาตรฐาน &amp; ผูก LINE OA</span></li>
+              </ul>
+            </div>
+            <div class="card flow-step">
+              <div class="step-num">2</div>
+              <div class="card-title">เจ้าหน้าที่หน้างาน (Operations)</div>
+              <ul class="clean-list">
+                <li><span class="bullet"></span><span>รับสมัคร Walk-in ด้วยเครื่องอ่าน Smart Card (Windows / Android OTG)</span></li>
+                <li><span class="bullet"></span><span>AI ตรวจ &amp; ปรับพื้นหลังรูปถ่ายติดบัตร + พิมพ์ใบสมัคร PDF</span></li>
+                <li><span class="bullet"></span><span>อนุมัตินัดหมาย &amp; เรียกคิวพร้อมเสียงประกาศ</span></li>
+              </ul>
+            </div>
+            <div class="card flow-step">
+              <div class="step-num">3</div>
+              <div class="card-title">บริหารข้อมูล &amp; DSD DATACENTER</div>
+              <ul class="clean-list">
+                <li><span class="bullet"></span><span>ส่งออกไฟล์ JSON 50 ฟิลด์ อัปโหลดเข้า <strong>DSD DATACENTER</strong> ได้ทันที</span></li>
+                <li><span class="bullet"></span><span>แชทสด 2 ทางกับประชาชนผ่านหลังบ้าน LINE OA</span></li>
+                <li><span class="bullet"></span><span>ดูแดชบอร์ดสถิติและรายงานวิเคราะห์สำหรับผู้บริหาร</span></li>
+              </ul>
+            </div>
+          </div>
+          <div class="highlight-bar">
+            💡 ทุกขั้นตอนทำงานบนฐานข้อมูลกลางแบบ Real-time ลดการกรอกเอกสารซ้ำซ้อนตั้งแต่หน้าเคาน์เตอร์จนถึงงานทะเบียนกลาง
+          </div>
+        </div>
+        <div class="slide-footer"><span>DSD24 Yala Skill Queue System</span><span>3 / 16</span></div>
+      </section>
+
+      <!-- SLIDE 4: CITIZEN LOGIN & REGISTER -->
+      <section class="slide theme-light" data-title="4. ฝั่งประชาชน: เข้าสู่ระบบและสมัคร"
+        data-note="ในฝั่งประชาชน เราตัดปัญหาการลืมรหัสผ่านออกไปเลยครับ ผู้สมัครเข้าสู่ระบบด้วยเบอร์โทร 10 หลักและวันเดือนปีเกิด พ.ศ. 8 หลัก ส่วนตอนสมัครสมาชิกใหม่สามารถถ่ายรูปบัตรประชาชนให้ AI อ่านข้อมูลกรอกลงฟอร์มให้อัตโนมัติครับ/ค่ะ">
+        <div class="slide-header">
+          <div>
+            <div class="eyebrow">03 / การใช้งานฝั่งประชาชน (1/2)</div>
+            <h2 class="slide-title">สมัครด้วย AI OCR และเข้าสู่ระบบง่าย ไม่ต้องจำรหัสผ่าน</h2>
+          </div>
+          <span class="badge-pill">/login &amp; /register</span>
+        </div>
+        <div class="slide-body">
+          <div style="display:grid; grid-template-columns: 0.92fr 1.08fr; gap: 22px; align-items: center;">
+            <div class="card">
+              <div class="card-title"><span class="icon-box bg-blue-soft">👤</span><span>ลดอุปสรรคการใช้งานสำหรับทุกช่วงวัย</span></div>
+              <ul class="clean-list">
+                <li><span class="bullet"></span><span><strong>เข้าสู่ระบบด้วยตัวตนจริง:</strong> เบอร์โทรศัพท์ 10 หลัก + วันเดือนปีเกิด (พ.ศ. 8 หลัก) แบบแยกกลุ่ม 3-3-4 และ 2-2-4</span></li>
+                <li><span class="bullet"></span><span><strong>สมัครด้วยกล้อง OCR:</strong> ถ่ายภาพบัตรประชาชน ระบบถอดข้อความชื่อ-เลขบัตร-ที่อยู่ให้อัตโนมัติ</span></li>
+                <li><span class="bullet"></span><span><strong>Mobile-First UI:</strong> ออกแบบพอดีหน้าจอมือถือ กดง่ายด้วยนิ้วเดียว</span></li>
+              </ul>
+            </div>
+            <div style="display:grid; grid-template-columns: 0.62fr 1fr; gap: 14px; align-items: center;">
+              <div class="shot-frame">
+                <img src="./screenshots/login_mobile.png" alt="หน้าจอเข้าสู่ระบบบนมือถือ" style="max-height: 410px;" />
+                <div class="shot-caption">/login (มุมมองมือถือ)</div>
+              </div>
+              <div class="shot-frame">
+                <img src="./screenshots/register.png" alt="หน้าจอสมัครสมาชิกพร้อม AI OCR" style="max-height: 410px;" />
+                <div class="shot-caption">/register (สมัครสมาชิก &amp; AI OCR)</div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="slide-footer"><span>DSD24 Yala Skill Queue System</span><span>4 / 16</span></div>
+      </section>
+
+      <!-- SLIDE 5: CITIZEN BOOKING -->
+      <section class="slide theme-light" data-title="5. ฝั่งประชาชน: จองคิวออนไลน์"
+        data-note="เมื่อเข้าสู่ระบบแล้ว ประชาชนจะเห็นรายการเปิดรับสมัครทั้งการฝึกอบรมและทดสอบมาตรฐาน พร้อมวันเปิดรับ-ปิดรับ จำนวนที่นั่งคงเหลือแบบ Real-time และระบบจะป้องกันไม่ให้จองรายการเดิมซ้ำครับ/ค่ะ">
+        <div class="slide-header">
+          <div>
+            <div class="eyebrow">04 / การใช้งานฝั่งประชาชน (2/2)</div>
+            <h2 class="slide-title">จองคิวออนไลน์เห็นที่นั่ง Real-time และป้องกันจองซ้ำ</h2>
+          </div>
+          <span class="badge-pill">/booking</span>
+        </div>
+        <div class="slide-body">
+          <div style="display:grid; grid-template-columns: 0.92fr 1.08fr; gap: 22px; align-items: center;">
+            <div class="card">
+              <div class="card-title"><span class="icon-box bg-indigo-soft">📅</span><span>ประสบการณ์จองคิวที่โปร่งใส</span></div>
+              <ul class="clean-list">
+                <li><span class="bullet"></span><span><strong>แยกหมวดชัดเจน:</strong> ระหว่างหลักสูตร <strong>ฝึกอบรม</strong> และสาขา <strong>ทดสอบมาตรฐานฝีมือแรงงาน</strong></span></li>
+                <li><span class="bullet"></span><span><strong>แสดงข้อมูลครบก่อนจอง:</strong> ช่วงวันที่เปิดรับสมัคร (พ.ศ.), จำนวนผู้สมัครเทียบความจุ</span></li>
+                <li><span class="bullet"></span><span><strong>ป้องกันจองซ้ำซ้อน:</strong> แสดงป้ายสถานะรายการที่ผู้สมัครจองไว้แล้วทันที</span></li>
+                <li><span class="bullet"></span><span><strong>แจ้งเตือนทันที:</strong> เมื่อจองสำเร็จหรือเจ้าหน้าที่นัดหมาย ระบบอัปเดตทั้งหน้าเว็บและ LINE</span></li>
+              </ul>
+            </div>
+            <div class="shot-frame">
+              <img src="./screenshots/booking.png" alt="หน้าจอจองคิวและสมัครบริการ" style="max-height: 430px;" />
+              <div class="shot-caption">ภาพหน้าจอจริง: หน้าจองบริการ (/booking)</div>
+            </div>
+          </div>
+        </div>
+        <div class="slide-footer"><span>DSD24 Yala Skill Queue System</span><span>5 / 16</span></div>
+      </section>
+
+      <!-- SLIDE 6: LINE OA AUTOMATION -->
+      <section class="slide theme-light" data-title="6. LINE OA: ผูกบัญชีและแจ้งเตือน"
+        data-note="ด้านการสื่อสาร เราเชื่อมต่อ LINE OA (@522kafif) โดยประชาชนแค่พิมพ์เบอร์โทรในแชท LINE ก็ผูกบัญชีได้ทันที ระบบมีมาตรการป้องกันการผูกทับบัญชีผู้อื่น และส่ง Flex Card แจ้งเตือนนัดหมาย รายงานตัว และเรียกคิวอัตโนมัติครับ/ค่ะ">
+        <div class="slide-header">
+          <div>
+            <div class="eyebrow">05 / ระบบ LINE OA อัจฉริยะ (1/2)</div>
+            <h2 class="slide-title">ผูกบัญชีผ่านเบอร์โทร พร้อมแจ้งเตือน Flex Card อัตโนมัติ</h2>
+          </div>
+          <span class="badge-pill">/admin/line-oa</span>
+        </div>
+        <div class="slide-body">
+          <div style="display:grid; grid-template-columns: 0.92fr 1.08fr; gap: 22px; align-items: center;">
+            <div class="card">
+              <div class="card-title"><span class="icon-box bg-emerald-soft">💬</span><span>LINE Official Account (@522kafif)</span></div>
+              <ul class="clean-list">
+                <li><span class="bullet bullet-green"></span><span><strong>ผูกบัญชีง่ายใน 1 ขั้นตอน:</strong> พิมพ์เบอร์โทรในแชท LINE (รองรับทั้งแบบติดกันและมีขีด)</span></li>
+                <li><span class="bullet bullet-green"></span><span><strong>ปลอดภัยไม่ทับซ้อน:</strong> ป้องกันการพิมพ์เบอร์ผิดแล้วไปทับบัญชี LINE ของผู้อื่น</span></li>
+                <li><span class="bullet bullet-green"></span><span><strong>แจ้งเตือนอัตโนมัติ:</strong> ส่ง Flex Card แจ้งวันนัดหมาย, ยืนยันรายงานตัว และถึงคิว</span></li>
+                <li><span class="bullet bullet-green"></span><span><strong>ตั้งค่าข้อความต้อนรับได้:</strong> แอดมินปรับข้อความทักทาย/แนะนำการผูกบัญชีได้เอง</span></li>
+              </ul>
+            </div>
+            <div class="shot-frame">
+              <img src="./screenshots/admin_line_oa.png" alt="หน้าจัดการ LINE OA" style="max-height: 430px;" />
+              <div class="shot-caption">ภาพหน้าจอจริง: ระบบจัดการ LINE OA (/admin/line-oa)</div>
+            </div>
+          </div>
+        </div>
+        <div class="slide-footer"><span>DSD24 Yala Skill Queue System</span><span>6 / 16</span></div>
+      </section>
+
+      <!-- SLIDE 7: LINE LIVE CHAT -->
+      <section class="slide theme-light" data-title="7. LINE OA: แชทสด 2 ทางและโควต้า"
+        data-note="หากประชาชนพิมพ์ข้อความสอบถามเข้ามาใน LINE OA ข้อความจะเข้ามาที่หน้าแชทสดหลังบ้านทันที เจ้าหน้าที่หลายคนสามารถเข้ามาช่วยกันตอบได้จากระบบเดียว โดยเห็นข้อมูลผู้สมัครที่ผูกไว้พร้อมประวัติการสนทนาครับ/ค่ะ">
+        <div class="slide-header">
+          <div>
+            <div class="eyebrow">06 / ระบบ LINE OA อัจฉริยะ (2/2)</div>
+            <h2 class="slide-title">แชทสด 2 ทางกับผู้สมัคร &amp; บริหารโควต้าข้อความจากหลังบ้าน</h2>
+          </div>
+          <span class="badge-pill">/admin/line-chat</span>
+        </div>
+        <div class="slide-body">
+          <div style="display:grid; grid-template-columns: 0.92fr 1.08fr; gap: 22px; align-items: center;">
+            <div class="card">
+              <div class="card-title"><span class="icon-box bg-blue-soft">🗨️</span><span>สื่อสารตรงถึงประชาชนแบบรวมศูนย์</span></div>
+              <ul class="clean-list">
+                <li><span class="bullet"></span><span><strong>แชทสด 2 ทาง (Live Chat):</strong> เจ้าหน้าที่ตอบคำถามผู้สมัครจากหลังบ้านได้ทันทีโดยไม่ต้องสลับเครื่อง</span></li>
+                <li><span class="bullet"></span><span><strong>เชื่อมโยงข้อมูลสมาชิก:</strong> เห็นชื่อและเบอร์โทรของผู้ทักเข้ามาทันที พร้อมแจ้งเตือนข้อความใหม่</span></li>
+                <li><span class="bullet"></span><span><strong>ตรวจสอบโควต้า LINE API:</strong> แสดงยอดโควต้าข้อความคงเหลือรายเดือนแบบ Real-time</span></li>
+                <li><span class="bullet"></span><span><strong>ส่งประกาศ Broadcast:</strong> แจ้งข่าวสารถึงกลุ่มสมาชิกที่เชื่อมต่อ LINE แล้วได้</span></li>
+              </ul>
+            </div>
+            <div class="shot-frame">
+              <img src="./screenshots/admin_line_chat.png" alt="หน้าแชทสด LINE OA" style="max-height: 430px;" />
+              <div class="shot-caption">ภาพหน้าจอจริง: ห้องแชทสด LINE OA (/admin/line-chat)</div>
+            </div>
+          </div>
+        </div>
+        <div class="slide-footer"><span>DSD24 Yala Skill Queue System</span><span>7 / 16</span></div>
+      </section>
+
+      <!-- SLIDE 8: ADMIN WALK-IN (SMART CARD & OCR) -->
+      <section class="slide theme-light" data-title="8. หน้างาน Walk-in: อ่านบัตร Smart Card & OCR"
+        data-note="สำหรับประชาชนที่เดินเข้ามาหน้างาน (Walk-in) เจ้าหน้าที่สามารถใช้หน้า /admin/walkin เสียบบัตรประชาชนอ่านข้อมูลได้ทั้งบนคอมพิวเตอร์ Windows และมือถือ/แท็บเล็ต Android ผ่าน USB-C OTG หรือจะถ่ายภาพบัตรด้วย AI OCR ก็ได้ครับ/ค่ะ">
+        <div class="slide-header">
+          <div>
+            <div class="eyebrow">07 / เครื่องมือเจ้าหน้าที่หน้างาน (1/3)</div>
+            <h2 class="slide-title">จุดบริการ Walk-in: อ่านบัตรประชาชนได้ทั้ง Windows, Android &amp; OCR</h2>
+          </div>
+          <span class="badge-pill">/admin/walkin</span>
+        </div>
+        <div class="slide-body">
+          <div style="display:grid; grid-template-columns: 0.92fr 1.08fr; gap: 22px; align-items: center;">
+            <div class="card">
+              <div class="card-title"><span class="icon-box bg-blue-soft">🪪</span><span>รับสมัครหน้างานรวดเร็ว ไม่ต้องพิมพ์มือ</span></div>
+              <ul class="clean-list">
+                <li><span class="bullet"></span><span><strong>Smart Card Bridge (Windows):</strong> โปรแกรมเชื่อมต่อเครื่องอ่านบัตรเสียบแล้วดึงข้อมูลครบทุกช่องทันที</span></li>
+                <li><span class="bullet"></span><span><strong>Smart Card App (Android USB-C OTG):</strong> ใช้มือถือ/แท็บเล็ตออกหน่วยนอกสถานที่ได้</span></li>
+                <li><span class="bullet"></span><span><strong>AI Camera OCR:</strong> สแกนบัตรจากกล้อง/ไฟล์ภาพกรณีไม่มีเครื่องอ่านบัตร</span></li>
+                <li><span class="bullet"></span><span><strong>ฟอร์ม 4 แท็บครบถ้วน:</strong> ตรวจความครบถ้วนด้วยเครื่องหมายถูกสีเขียวก่อนบันทึก</span></li>
+              </ul>
+            </div>
+            <div class="shot-frame">
+              <img src="./screenshots/admin_walkin.png" alt="หน้าจอระบบรับสมัคร Walk-in หน้างาน" style="max-height: 430px;" />
+              <div class="shot-caption">ภาพหน้าจอจริง: จุดบริการ Walk-in (/admin/walkin)</div>
+            </div>
+          </div>
+        </div>
+        <div class="slide-footer"><span>DSD24 Yala Skill Queue System</span><span>8 / 16</span></div>
+      </section>
+
+      <!-- SLIDE 9: AI PHOTO VERIFY & PDF APPLICATION -->
+      <section class="slide theme-light" data-title="9. AI ตรวจรูปถ่าย & พิมพ์ใบสมัคร PDF"
+        data-note="อีกจุดเด่นสำคัญในหน้า Walk-in คือระบบ AI ตรวจรูปถ่ายติดบัตรที่ทำงานบนเบราว์เซอร์ทันที ช่วยตรวจใบหน้าตรงและเปลี่ยนพื้นหลังสีน้ำเงินหรือสีขาวตามระเบียบ จากนั้นกดพิมพ์ใบสมัคร PDF ฟอนต์ TH Sarabun ที่มี QR Code ฝังอยู่ได้เลยครับ/ค่ะ">
+        <div class="slide-header">
+          <div>
+            <div class="eyebrow">08 / เครื่องมือเจ้าหน้าที่หน้างาน (2/3)</div>
+            <h2 class="slide-title">AI ตรวจรูปถ่ายติดบัตร &amp; พิมพ์ใบสมัคร PDF มาตรฐานราชการ</h2>
+          </div>
+          <span class="badge-pill">AI Photo &amp; PDF</span>
+        </div>
+        <div class="slide-body">
+          <div class="grid-2">
+            <div class="card">
+              <div class="card-title"><span class="icon-box bg-amber-soft">🖼️</span><span>ระบบตรวจและปรับรูปถ่ายติดบัตรอัตโนมัติ</span></div>
+              <ul class="clean-list">
+                <li><span class="bullet"></span><span><strong>AI Face Landmarker &amp; Segmentation:</strong> ตรวจจับตำแหน่งใบหน้า หน้าตรง และสัดส่วนอัตโนมัติ</span></li>
+                <li><span class="bullet"></span><span><strong>เปลี่ยนพื้นหลังทันที:</strong> ตัดพื้นหลังเดิมและเลือกสีน้ำเงินมาตรฐาน (#1E5AA8) หรือสีขาวได้ในคลิกเดียว</span></li>
+                <li><span class="bullet"></span><span><strong>ประมวลผลบนเบราว์เซอร์:</strong> รวดเร็ว ปลอดภัย ไม่เปลืองแบนด์วิดท์เซิร์ฟเวอร์</span></li>
+              </ul>
+            </div>
+            <div class="card">
+              <div class="card-title"><span class="icon-box bg-emerald-soft">🖨️</span><span>สร้างใบสมัคร PDF พร้อม QR Code</span></div>
+              <ul class="clean-list">
+                <li><span class="bullet bullet-green"></span><span><strong>ฟอนต์มาตรฐานราชการ (TH Sarabun):</strong> จัดวางตำแหน่งข้อมูลลงแบบฟอร์มสวยงามอ่านง่าย</span></li>
+                <li><span class="bullet bullet-green"></span><span><strong>ฝัง QR Code ในเอกสาร:</strong> สะดวกต่อการสแกนตรวจสอบและเชื่อมโยงรายการผู้สมัคร</span></li>
+                <li><span class="bullet bullet-green"></span><span><strong>สั่งพิมพ์ได้ทันที:</strong> ลดเวลาจัดทำเอกสารให้ผู้สมัครลงนามหน้าเคาน์เตอร์</span></li>
+              </ul>
+            </div>
+          </div>
+          <div class="highlight-bar">
+            ⚡ เปลี่ยนงานเตรียมรูปถ่ายและกรอกแบบฟอร์มกระดาษที่เคยใช้เวลาหลายนาที ให้เสร็จสมบูรณ์ภายในไม่กี่วินาที
+          </div>
+        </div>
+        <div class="slide-footer"><span>DSD24 Yala Skill Queue System</span><span>9 / 16</span></div>
+      </section>
+
+      <!-- SLIDE 10: QUEUE CALLING -->
+      <section class="slide theme-light" data-title="10. ระบบเรียกคิวอัจฉริยะ"
+        data-note="ในส่วนหน้าจัดการคิว (/admin/queue) เราออกแบบให้สอดคล้องกับการทำงานจริงของสถาบัน คือใช้ระบบเรียกคิวสำหรับการทดสอบมาตรฐานเป็นหลัก ส่วนการฝึกอบรมจะปิดไว้เป็นค่าเริ่มต้นเพื่อความเรียบร้อย แต่มีสวิตช์เปิด-ปิดบนหัวหน้าเพจให้เปิดใช้ได้ทันทีเมื่อต้องการครับ/ค่ะ">
+        <div class="slide-header">
+          <div>
+            <div class="eyebrow">09 / เครื่องมือเจ้าหน้าที่หน้างาน (3/3)</div>
+            <h2 class="slide-title">ระบบเรียกคิว: เน้นทดสอบมาตรฐาน พร้อมสวิตช์เปิด-ปิดฝึกอบรม</h2>
+          </div>
+          <span class="badge-pill">/admin/queue</span>
+        </div>
+        <div class="slide-body">
+          <div style="display:grid; grid-template-columns: 0.92fr 1.08fr; gap: 22px; align-items: center;">
+            <div class="card">
+              <div class="card-title"><span class="icon-box bg-indigo-soft">🎛️</span><span>ยืดหยุ่นตามบริบทจริงของ สพร.24 ยะลา</span></div>
+              <ul class="clean-list">
+                <li><span class="bullet"></span><span><strong>ทดสอบมาตรฐาน:</strong> เปิดใช้ปุ่ม <strong>"เรียกคิว"</strong> เป็นหลักเพื่อจัดลำดับผู้เข้าทดสอบ</span></li>
+                <li><span class="bullet"></span><span><strong>ฝึกอบรม:</strong> ปิดเป็นค่าเริ่มต้น แต่มีสวิตช์ <strong>เรียกคิวฝึกอบรม: เปิด/ปิด</strong> ที่บันทึกลงฐานข้อมูลกลาง มีผลทุกคน</span></li>
+                <li><span class="bullet"></span><span><strong>เสียงประกาศภาษาไทย (TTS):</strong> อ่านเลขคิวและชื่อออกลำโพงอัตโนมัติ</span></li>
+                <li><span class="bullet"></span><span><strong>แจ้งเตือน Multi-Channel:</strong> เตือนหน้าจอมือถือ + ส่ง LINE Flex Card พร้อมกัน</span></li>
+              </ul>
+            </div>
+            <div class="shot-frame">
+              <img src="./screenshots/admin_queue.png" alt="หน้าจอจัดการคิวและเรียกคิว" style="max-height: 430px;" />
+              <div class="shot-caption">ภาพหน้าจอจริง: หน้าจัดการคิวและเรียกคิว (/admin/queue)</div>
+            </div>
+          </div>
+        </div>
+        <div class="slide-footer"><span>DSD24 Yala Skill Queue System</span><span>10 / 16</span></div>
+      </section>
+
+      <!-- SLIDE 11: DSD DATACENTER JSON EXPORT -->
+      <section class="slide theme-light" data-title="11. ส่งออก JSON เข้า DSD DATACENTER"
+        data-note="ไฮไลต์สำคัญสำหรับงานทะเบียนคือระบบส่งออกไฟล์ JSON 50 ฟิลด์ครับ โครงสร้างข้อมูลถูกจัดเรียงให้ตรงตามมาตรฐานเรียบร้อยแล้ว เจ้าหน้าที่สามารถเลือกติ๊กเฉพาะรายชื่อหรือส่งออกทั้งรุ่น แล้วนำไฟล์ที่ได้ไปอัปโหลดเข้าระบบ DSD DATACENTER ได้เลยครับ/ค่ะ">
+        <div class="slide-header">
+          <div>
+            <div class="eyebrow">10 / การเชื่อมโยงข้อมูลส่วนกลาง</div>
+            <h2 class="slide-title">ส่งออกไฟล์ JSON (50 ฟิลด์) อัปโหลดเข้าระบบ DSD DATACENTER ได้เลย</h2>
+          </div>
+          <span class="badge-pill">DSD DATACENTER Ready</span>
+        </div>
+        <div class="slide-body">
+          <div class="grid-2">
+            <div class="card">
+              <div class="card-title"><span class="icon-box bg-amber-soft">📦</span><span>ลดงานคีย์ข้อมูลซ้ำเข้าส่วนกลาง 100%</span></div>
+              <ul class="clean-list">
+                <li><span class="bullet"></span><span><strong>ตรงโครงสร้าง DSD DATACENTER:</strong> ส่งออกครบ <strong>50 ฟิลด์</strong> พร้อมนำไฟล์ไปอัปโหลดเข้าระบบ DSD DATACENTER ได้โดยตรง</span></li>
+                <li><span class="bullet"></span><span><strong>เลือกส่งออกยืดหยุ่น:</strong> ส่งออกทั้งชุด หรือติ๊กเลือกเฉพาะรายชื่อผู้สมัครที่ต้องการได้</span></li>
+                <li><span class="bullet"></span><span><strong>ข้อมูลแม่นยำ:</strong> ลดความผิดพลาดจากการพิมพ์ชื่อ เลขบัตร ที่อยู่ และวุฒิการศึกษาซ้ำ</span></li>
+              </ul>
+            </div>
+            <div class="card" style="background: #0f172a; color: #f8fafc;">
+              <div class="card-title" style="color: var(--gold);">ตัวอย่างกลุ่มข้อมูลใน 50 ฟิลด์ที่ส่งออก</div>
+              <div style="margin-top: 8px; line-height: 2;">
+                <span class="json-pill">เลขประจำตัวประชาชน 13 หลัก</span>
+                <span class="json-pill">คำนำหน้า / ชื่อ-สกุล (ไทย-อังกฤษ)</span>
+                <span class="json-pill">วันเดือนปีเกิด (พ.ศ./ค.ศ.)</span>
+                <span class="json-pill">เบอร์โทรศัพท์ / อีเมล</span>
+                <span class="json-pill">ที่อยู่ตามทะเบียนบ้าน (รหัสตำบล/อำเภอ/จังหวัด)</span>
+                <span class="json-pill">ที่อยู่ปัจจุบัน</span>
+                <span class="json-pill">ระดับการศึกษา / สถานศึกษา</span>
+                <span class="json-pill">สถานะการทำงาน / อาชีพ</span>
+                <span class="json-pill">ประเภทผู้สมัคร / ความพิการ</span>
+                <span class="json-pill">รหัสหลักสูตร / สาขาทดสอบ</span>
+              </div>
+              <p style="font-size: 13.5px; color: #94a3b8; margin-top: 14px;">
+                ✓ เจ้าหน้าที่ดาวน์โหลดไฟล์ `.json` แล้วนำไปอัปโหลดเข้า DSD DATACENTER ได้ทันที
+              </p>
+            </div>
+          </div>
+        </div>
+        <div class="slide-footer"><span>DSD24 Yala Skill Queue System</span><span>11 / 16</span></div>
+      </section>
+
+      <!-- SLIDE 12: DASHBOARD & ANALYTICS -->
+      <section class="slide theme-light" data-title="12. แดชบอร์ดสถิติและรายงานวิเคราะห์"
+        data-note="สำหรับผู้บริหารและหัวหน้าฝ่าย ระบบมีแดชบอร์ดภาพรวมและหน้าวิเคราะห์สถิติ ช่วยให้เห็นจำนวนสมาชิก สัดส่วนการฝึกอบรมเทียบกับการทดสอบมาตรฐาน หลักสูตรยอดนิยม ช่วงเวลาที่มีผู้มาใช้บริการหนาแน่น และรายงานผลได้ทันทีครับ/ค่ะ">
+        <div class="slide-header">
+          <div>
+            <div class="eyebrow">11 / ข้อมูลเพื่อการตัดสินใจ (Analytics)</div>
+            <h2 class="slide-title">แดชบอร์ดภาพรวมและระบบวิเคราะห์สถิติการให้บริการ</h2>
+          </div>
+          <span class="badge-pill">/admin &amp; /admin/analytics</span>
+        </div>
+        <div class="slide-body">
+          <div class="grid-2" style="align-items: center;">
+            <div class="shot-frame">
+              <img src="./screenshots/admin_dashboard.png" alt="แดชบอร์ดผู้ดูแลระบบ" style="max-height: 400px;" />
+              <div class="shot-caption">แดชบอร์ดภาพรวมผู้ดูแลระบบ (/admin)</div>
+            </div>
+            <div class="shot-frame">
+              <img src="./screenshots/admin_analytics.png" alt="หน้าสถิติและวิเคราะห์" style="max-height: 400px;" />
+              <div class="shot-caption">รายงานสถิติและวิเคราะห์ผล (/admin/analytics)</div>
+            </div>
+          </div>
+          <div class="highlight-bar" style="margin-top: 14px;">
+            📊 ติดตามจำนวนผู้สมัคร อัตราความสำเร็จ สัดส่วนฝึกอบรม vs ทดสอบมาตรฐาน และพื้นที่/อำเภอของผู้รับบริการได้แบบ Real-time
+          </div>
+        </div>
+        <div class="slide-footer"><span>DSD24 Yala Skill Queue System</span><span>12 / 16</span></div>
+      </section>
+
+      <!-- SLIDE 13: SECURITY & OFFICER PERMISSIONS -->
+      <section class="slide theme-light" data-title="13. ความปลอดภัยและสิทธิ์เจ้าหน้าที่"
+        data-note="ด้านความปลอดภัยข้อมูลส่วนบุคคล ระบบแบ่งสิทธิ์เจ้าหน้าที่ชัดเจนตามภารกิจ (Admin, ฝึกอบรม, ทดสอบ, ทะเบียน) กำหนดอายุ Session อัตโนมัติ (เจ้าหน้าที่ 1 ชั่วโมง / สมาชิก 24 ชั่วโมง) และตรวจสิทธิ์ทุกคำขอ API ก่อนเข้าถึงข้อมูลครับ/ค่ะ">
+        <div class="slide-header">
+          <div>
+            <div class="eyebrow">12 / ความปลอดภัยและธรรมาภิบาลข้อมูล</div>
+            <h2 class="slide-title">ระบบจัดการสิทธิ์เจ้าหน้าที่และความปลอดภัยข้อมูลส่วนบุคคล</h2>
+          </div>
+          <span class="badge-pill">/admin/officers &amp; Security</span>
+        </div>
+        <div class="slide-body">
+          <div style="display:grid; grid-template-columns: 0.92fr 1.08fr; gap: 22px; align-items: center;">
+            <div class="card">
+              <div class="card-title"><span class="icon-box bg-blue-soft">🛡️</span><span>ควบคุมสิทธิ์และอายุการใช้งานรัดกุม</span></div>
+              <ul class="clean-list">
+                <li><span class="bullet"></span><span><strong>Role-Based Access:</strong> แยกสิทธิ์ Admin, เจ้าหน้าที่ฝึกอบรม, ทดสอบมาตรฐาน และทะเบียน</span></li>
+                <li><span class="bullet"></span><span><strong>Session TTL ชัดเจน:</strong> เจ้าหน้าที่หมดอายุใน 1 ชั่วโมง / สมาชิก 24 ชั่วโมง ป้องกันการเปิดเครื่องทิ้งไว้</span></li>
+                <li><span class="bullet"></span><span><strong>API &amp; Webhook Guard:</strong> ตรวจสอบ Session และลายเซ็น LINE HMAC-SHA256 แบบ Fail-closed</span></li>
+                <li><span class="bullet"></span><span><strong>รีเซ็ตรหัสผ่าน &amp; ระงับบัญชี:</strong> Admin จัดการบัญชีเจ้าหน้าที่ได้จากหน้าเดียว</span></li>
+              </ul>
+            </div>
+            <div class="shot-frame">
+              <img src="./screenshots/admin_officers.png" alt="หน้าจัดการเจ้าหน้าที่และสิทธิ์" style="max-height: 430px;" />
+              <div class="shot-caption">ภาพหน้าจอจริง: จัดการเจ้าหน้าที่และสิทธิ์ (/admin/officers)</div>
+            </div>
+          </div>
+        </div>
+        <div class="slide-footer"><span>DSD24 Yala Skill Queue System</span><span>13 / 16</span></div>
+      </section>
+
+      <!-- SLIDE 14: CLOUD ARCHITECTURE & 3-WAY VALUE -->
+      <section class="slide theme-dark" data-title="14. สถาปัตยกรรมระบบและสรุปคุณค่า"
+        data-note="ระบบทั้งหมดถูกออกแบบบนสถาปัตยกรรม Cloud สมัยใหม่ (Cloudflare Workers) ทำให้ตอบสนองรวดเร็ว รองรับผู้ใช้งานพร้อมกันได้สูง และประหยัดค่าดูแลรักษา โดยสรุปคุณค่าที่ได้กับทั้งประชาชน เจ้าหน้าที่ และผู้บริหารครับ/ค่ะ">
+        <div class="slide-header">
+          <div>
+            <div class="eyebrow">13 / สถาปัตยกรรมระบบและความคุ้มค่า</div>
+            <h2 class="slide-title">สถาปัตยกรรม Cloud และสรุปคุณค่าต่อทั้ง 3 ภาคส่วน</h2>
+          </div>
+          <span class="badge-pill">Cloudflare Workers</span>
+        </div>
+        <div class="slide-body">
+          <div class="grid-3">
+            <div class="card">
+              <div class="card-title" style="color: var(--gold);">1. สำหรับประชาชน</div>
+              <ul class="clean-list">
+                <li><span class="bullet"></span><span>จองคิวล่วงหน้าได้ทุกที่ผ่านมือถือ</span></li>
+                <li><span class="bullet"></span><span>ไม่ต้องจำรหัสผ่าน ใช้เบอร์โทร + วันเกิด พ.ศ.</span></li>
+                <li><span class="bullet"></span><span>รับแจ้งเตือนนัดหมาย &amp; เรียกคิวผ่าน LINE OA</span></li>
+              </ul>
+            </div>
+            <div class="card">
+              <div class="card-title" style="color: var(--sky);">2. สำหรับเจ้าหน้าที่</div>
+              <ul class="clean-list">
+                <li><span class="bullet"></span><span>อ่านบัตร Smart Card (Win/Android) + OCR</span></li>
+                <li><span class="bullet"></span><span>AI ตรวจรูปถ่าย + พิมพ์ใบสมัคร PDF ทันที</span></li>
+                <li><span class="bullet"></span><span>ส่งออก JSON อัปโหลดเข้า DSD DATACENTER ได้เลย</span></li>
+              </ul>
+            </div>
+            <div class="card">
+              <div class="card-title" style="color: #6ee7b7;">3. สำหรับผู้บริหาร &amp; สถาบัน</div>
+              <ul class="clean-list">
+                <li><span class="bullet"></span><span>มีข้อมูลสถิติและวิเคราะห์ผลแบบ Real-time</span></li>
+                <li><span class="bullet"></span><span>ยกระดับภาพลักษณ์บริการภาครัฐสู่ Smart Service</span></li>
+                <li><span class="bullet"></span><span>โฮสต์บน Cloudflare Workers เสถียร รวดเร็ว</span></li>
+              </ul>
+            </div>
+          </div>
+          <div class="highlight-bar">
+            ☁️ เทคโนโลยีหลัก: Next.js / Vinext บน Cloudflare Workers • Prisma ORM • MediaPipe AI (Client-side) • Gemini OCR • LINE Messaging API
+          </div>
+        </div>
+        <div class="slide-footer"><span>DSD24 Yala Skill Queue System</span><span>14 / 16</span></div>
+      </section>
+
+      <!-- SLIDE 15: PWA INSTALLABLE APP -->
+      <section class="slide theme-light" data-title="15. ติดตั้งเป็นแอปบนคอมพิวเตอร์, Android และ iOS"
+        data-note="อีกจุดเด่นที่ช่วยให้ใช้งานได้สะดวกเหมือนแอปพลิเคชันจริง คือระบบรองรับเทคโนโลยี PWA (Progressive Web App) สามารถกดติดตั้งเป็นไอคอนแอปบนหน้าจอได้เลย ทั้งบนคอมพิวเตอร์ Windows/Mac (Chrome/Edge), มือถือ Android และ iPhone/iPad (iOS Safari) โดยไม่ต้องรอโหลดผ่าน App Store หรือ Play Store ครับ/ค่ะ">
+        <div class="slide-header">
+          <div>
+            <div class="eyebrow">14 / การเข้าถึงระดับแอปพลิเคชัน (PWA)</div>
+            <h2 class="slide-title">ติดตั้งเป็นแอปได้ทันที ทั้งคอมพิวเตอร์, Android และ iOS (ไม่ต้องผ่าน Store)</h2>
+          </div>
+          <span class="badge-pill">Progressive Web App</span>
+        </div>
+        <div class="slide-body">
+          <div class="grid-3">
+            <div class="card">
+              <div class="card-title"><span class="icon-box bg-blue-soft">💻</span><span>คอมพิวเตอร์ (Windows / Mac)</span></div>
+              <ul class="clean-list">
+                <li><span class="bullet"></span><span>กดไอคอน <strong>Install App</strong> บนแถบ URL ของ Chrome หรือ Edge ได้ทันที</span></li>
+                <li><span class="bullet"></span><span>เปิดใช้งานเป็นหน้าต่างแอปแยกเฉพาะ พร้อมไอคอนบน Desktop / Taskbar</span></li>
+                <li><span class="bullet"></span><span>เหมาะสำหรับเจ้าหน้าที่จุดบริการหน้างานเปิดใช้ทุกวัน</span></li>
+              </ul>
+            </div>
+            <div class="card">
+              <div class="card-title"><span class="icon-box bg-emerald-soft">🤖</span><span>มือถือ / แท็บเล็ต Android</span></div>
+              <ul class="clean-list">
+                <li><span class="bullet bullet-green"></span><span>มีปุ่มแนะนำติดตั้งแอปอัตโนมัติ (<strong>PWA Install Prompt</strong>) บนหน้าเว็บ</span></li>
+                <li><span class="bullet bullet-green"></span><span>ติดตั้งลงหน้าจอโฮมได้ใน 1 แตะ ใช้งานเต็มหน้าจอเหมือน Native App</span></li>
+                <li><span class="bullet bullet-green"></span><span>ทำงานร่วมกับแอป Smart Card USB-C OTG สำหรับจุด Walk-in ได้สะดวก</span></li>
+              </ul>
+            </div>
+            <div class="card">
+              <div class="card-title"><span class="icon-box bg-indigo-soft">🍎</span><span>iPhone / iPad (iOS)</span></div>
+              <ul class="clean-list">
+                <li><span class="bullet"></span><span>รองรับ Safari <strong>Add to Home Screen</strong> (เพิ่มไปยังหน้าจอโฮม)</span></li>
+                <li><span class="bullet"></span><span>มีหน้าต่างคู่มือแนะนำขั้นตอนติดตั้งบน iOS อัตโนมัติ (<strong>iOS PWA Guide</strong>)</span></li>
+                <li><span class="bullet"></span><span>อัปเดตเวอร์ชันใหม่อัตโนมัติทันที ไม่ต้องคอยกดอัปเดตผ่าน App Store</span></li>
+              </ul>
+            </div>
+          </div>
+          <div class="highlight-bar">
+            📲 พัฒนาครั้งเดียว ใช้งานได้ครบทุกอุปกรณ์ (Cross-Platform) พร้อมระบบ <strong>Auto-Update อัตโนมัติ</strong> และ <strong>Form Guard</strong> ป้องกันข้อมูลที่กำลังกรอกหาย
+          </div>
+        </div>
+        <div class="slide-footer"><span>DSD24 Yala Skill Queue System</span><span>15 / 16</span></div>
+      </section>
+
+      <!-- SLIDE 16: LIVE DEMO & Q&A -->
+      <section class="slide theme-dark" data-title="16. สาธิตการใช้งานจริงและถาม-ตอบ"
+        data-note="ลำดับถัดไป ขอเชิญคณะผู้บริหารรับชมการสาธิตการใช้งานจริงบนหน้าเว็บทั้งฝั่งประชาชนและฝั่งเจ้าหน้าที่ หรือทดลองสแกน QR Code เข้าใช้งานได้ที่ลิงก์นี้ได้เลยครับ/ค่ะ และขอรับฟังข้อเสนอแนะเพิ่มเติมครับ/ค่ะ">
+        <div class="cover-center" style="align-items: center; text-align: center; max-width: 100%; margin: auto; gap: 14px;">
+          <div style="display:flex; align-items:center; gap:12px;">
+            <img src="./screenshots/logo-seal.png" alt="ตราสัญลักษณ์กรมพัฒนาฝีมือแรงงาน"
+              style="width:52px; height:52px; object-fit:contain; filter: drop-shadow(0 4px 12px rgba(0,0,0,0.45));" />
+            <div class="cover-kicker">พร้อมเปิดใช้งานจริง (Production Ready)</div>
+          </div>
+          <h2 class="cover-title" style="font-size: 40px;">
+            สาธิตการใช้งานจริง <span>(Live Demo)</span> &amp; ถาม-ตอบ
+          </h2>
+          <div class="card" style="padding: 20px 34px; display:flex; flex-direction:column; align-items:center; gap:12px;">
+            <div style="background:#ffffff; padding:12px; border-radius:16px; box-shadow: 0 12px 28px rgba(0,0,0,0.35);">
+              <img src="./screenshots/qr_live_url.png" alt="QR Code เข้าสู่ระบบ DSD24 Yala Skill Queue" style="width:185px; height:185px; display:block;" />
+            </div>
+            <div style="font-size: 13px; color: #93c5fd; font-weight:700;">สแกน QR Code เพื่อเปิดใช้งานจริงบนมือถือ หรือคลิกลิงก์ด้านล่าง</div>
+            <a href="https://dsd-yala-skill-queue.dsd24yala-95.workers.dev" target="_blank" rel="noopener"
+              style="font-size: 21px; font-weight: 800; color: var(--gold); text-decoration: none; letter-spacing: 0.02em;">
+              https://dsd-yala-skill-queue.dsd24yala-95.workers.dev
+            </a>
+          </div>
+          <p class="cover-sub" style="font-size: 17px; margin-top: 2px;">
+            ขอบพระคุณคณะผู้บริหารทุกท่าน — เปิดโอกาสซักถามและให้ข้อเสนอแนะเพิ่มเติมครับ/ค่ะ
+          </p>
+        </div>
+        <div class="slide-footer">
+          <span>สถาบันพัฒนาฝีมือแรงงาน 24 ยะลา</span>
+          <span>16 / 16</span>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <!-- Speaker Notes Drawer (Excluded from Print) -->
+  <div class="notes-panel" id="notesPanel">
+    <div class="notes-label">
+      <span>📝 บทพูดผู้นำเสนอ (Speaker Notes)</span>
+      <button class="ctrl-btn" id="closeNotesBtn" style="padding:3px 10px; font-size:11px;">ซ่อน (N)</button>
+    </div>
+    <div class="notes-text" id="notesText"></div>
+  </div>
+
+  <!-- Floating Controls -->
+  <div class="controls" id="controls">
+    <button class="ctrl-btn" id="prevBtn" title="ก่อนหน้า (←)">◀ ก่อนหน้า</button>
+    <span class="counter" id="counter">1 / 16</span>
+    <button class="ctrl-btn primary" id="nextBtn" title="ถัดไป (→)">ถัดไป ▶</button>
+    <button class="ctrl-btn" id="notesBtn" title="แสดง/ซ่อนบทพูด (N)">📝 บทพูด</button>
+    <button class="ctrl-btn" id="gridBtn" title="ดูทุกสไลด์ (G)">☰ สารบัญ</button>
+    <button class="ctrl-btn" id="fsBtn" title="เต็มจอ (F)">⛶ เต็มจอ</button>
+    <button class="ctrl-btn" id="printBtn" title="บันทึกเป็น PDF (Ctrl+P)">🖨️ PDF</button>
+  </div>
+
+  <!-- Overview Grid -->
+  <div class="overview" id="overview">
+    <div style="max-width:1220px; margin:0 auto; display:flex; justify-content:space-between; align-items:center;">
+      <h2 style="font-size:22px; font-weight:800;">สารบัญสไลด์ทั้งหมด 16 หน้า (คลิกเพื่อข้ามไปหน้านั้น)</h2>
+      <button class="ctrl-btn" id="closeOvBtn">✕ ปิด (Esc)</button>
+    </div>
+    <div class="overview-grid" id="overviewGrid"></div>
+  </div>
+
+  <script>
+    const slides = Array.from(document.querySelectorAll('.slide'));
+    const deck = document.getElementById('deck');
+    const counter = document.getElementById('counter');
+    const progressBar = document.getElementById('progressBar');
+    const overview = document.getElementById('overview');
+    const overviewGrid = document.getElementById('overviewGrid');
+    const notesPanel = document.getElementById('notesPanel');
+    const notesText = document.getElementById('notesText');
+    const notesBtn = document.getElementById('notesBtn');
+    let current = 0;
+
+    function fitDeck() {
+      const vw = window.innerWidth;
+      const vh = window.innerHeight;
+      const scale = Math.min((vw - 24) / 1280, (vh - 24) / 720, 1.35);
+      deck.style.transform = `scale(${scale})`;
+    }
+
+    function showSlide(index) {
+      current = Math.max(0, Math.min(index, slides.length - 1));
+      slides.forEach((s, i) => s.classList.toggle('active', i === current));
+      counter.textContent = `${current + 1} / ${slides.length}`;
+      progressBar.style.width = `${((current + 1) / slides.length) * 100}%`;
+      notesText.textContent = slides[current].dataset.note || '';
+      renderOverview();
+    }
+
+    function toggleNotes() {
+      const isOpen = notesPanel.classList.toggle('open');
+      notesBtn.classList.toggle('active-note', isOpen);
+    }
+
+    function renderOverview() {
+      overviewGrid.innerHTML = '';
+      slides.forEach((s, i) => {
+        const div = document.createElement('div');
+        div.className = `ov-card ${i === current ? 'current' : ''}`;
+        div.innerHTML = `<div style="font-size:12px; color:#93c5fd; font-weight:700;">สไลด์ที่ ${i + 1}</div>
+                         <div style="font-size:15px; font-weight:700; margin-top:4px;">${s.dataset.title || ''}</div>`;
+        div.onclick = () => {
+          showSlide(i);
+          overview.classList.remove('open');
+        };
+        overviewGrid.appendChild(div);
+      });
+    }
+
+    document.getElementById('prevBtn').onclick = () => showSlide(current - 1);
+    document.getElementById('nextBtn').onclick = () => showSlide(current + 1);
+    notesBtn.onclick = toggleNotes;
+    document.getElementById('closeNotesBtn').onclick = toggleNotes;
+    document.getElementById('gridBtn').onclick = () => overview.classList.toggle('open');
+    document.getElementById('closeOvBtn').onclick = () => overview.classList.remove('open');
+    document.getElementById('printBtn').onclick = () => window.print();
+    document.getElementById('fsBtn').onclick = () => {
+      if (!document.fullscreenElement) {
+        document.documentElement.requestFullscreen?.();
+      } else {
+        document.exitFullscreen?.();
+      }
+    };
+
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'PageDown') {
+        e.preventDefault();
+        showSlide(current + 1);
+      } else if (e.key === 'ArrowLeft' || e.key === 'PageUp') {
+        e.preventDefault();
+        showSlide(current - 1);
+      } else if (e.key === 'Home') {
+        showSlide(0);
+      } else if (e.key === 'End') {
+        showSlide(slides.length - 1);
+      } else if (e.key.toLowerCase() === 'n') {
+        toggleNotes();
+      } else if (e.key.toLowerCase() === 'g') {
+        overview.classList.toggle('open');
+      } else if (e.key.toLowerCase() === 'f') {
+        document.getElementById('fsBtn').click();
+      } else if (e.key === 'Escape') {
+        overview.classList.remove('open');
+        notesPanel.classList.remove('open');
+        notesBtn.classList.remove('active-note');
+      }
+    });
+
+    window.addEventListener('resize', fitDeck);
+    fitDeck();
+    showSlide(0);
+  </script>
+</body>
+</html>

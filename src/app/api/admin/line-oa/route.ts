@@ -12,7 +12,7 @@ export async function GET() {
         // 1. Stats: Total members vs linked
         const totalMembers = await prisma.user.count({ where: { role: "member" } });
         const linkedMembers = await prisma.user.count({
-            where: { role: "member", lineUserId: { not: null } },
+            where: { role: "member", lineUserId: { not: null }, NOT: { lineUserId: "" } },
         });
         const unlinkedMembers = totalMembers - linkedMembers;
         const linkRate = totalMembers > 0 ? Math.round((linkedMembers / totalMembers) * 100) : 0;
@@ -161,7 +161,7 @@ export async function POST(req: Request) {
                     msgPayload = { type: "text" as const, text: message };
                 } else {
                     // Use Flex Message template
-                    const appUrl = process.env.NEXTAUTH_URL || "https://dsd-yala-skill-training-queue-system.onrender.com";
+                    const appUrl = process.env.NEXTAUTH_URL || "https://dsd-yala-skill-queue.dsd24yala-95.workers.dev";
                     const color = template === "announcement" ? "#2563EB" : template === "enrollment" ? "#059669" : "#D97706";
                     const label = template === "announcement" ? "ข่าวประชาสัมพันธ์" : template === "enrollment" ? "เปิดรับสมัคร" : "แจ้งเตือนทั่วไป";
 

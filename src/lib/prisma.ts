@@ -1,45 +1,37 @@
-import { PrismaClient as EdgePrismaClient } from "@prisma/client/edge";
-import { withAccelerate } from "@prisma/extension-accelerate";
 import { PrismaClient as WasmPrismaClient } from "@prisma/client/wasm";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { Pool } from "pg";
 import { env } from "cloudflare:workers";
 
-function getConnectionString(): string | undefined {
+function getConnectionInfo(): { connectionString?: string; isHyperdrive: boolean } {
     const cfEnv = env as unknown as {
-        PRISMA_ACCELERATE_URL?: string;
         HYPERDRIVE?: { connectionString?: string };
         DATABASE_URL?: string;
     };
-    return (
-        cfEnv?.PRISMA_ACCELERATE_URL ||
-        process.env.PRISMA_ACCELERATE_URL ||
-        cfEnv?.HYPERDRIVE?.connectionString ||
-        cfEnv?.DATABASE_URL ||
-        process.env.DATABASE_URL
-    );
+    if (cfEnv?.HYPERDRIVE?.connectionString) {
+        return { connectionString: cfEnv.HYPERDRIVE.connectionString, isHyperdrive: true };
+    }
+    return {
+        connectionString: cfEnv?.DATABASE_URL || process.env.DATABASE_URL,
+        isHyperdrive: false,
+    };
 }
 
 function createPrismaClient() {
-    const connectionString = getConnectionString();
+    const { connectionString, isHyperdrive } = getConnectionInfo();
     if (!connectionString) {
-        console.error("[Prisma] Missing PRISMA_ACCELERATE_URL / DATABASE_URL");
+        console.error("[Prisma] Missing HYPERDRIVE / DATABASE_URL");
     }
 
-    // Use Prisma Accelerate over HTTPS when prisma:// or prisma+postgres:// URL is configured
-    if (connectionString && (connectionString.startsWith("prisma://") || connectionString.startsWith("prisma+postgres://"))) {
-        return new EdgePrismaClient({
-            datasourceUrl: connectionString,
-        }).$extends(withAccelerate()) as unknown as WasmPrismaClient;
-    }
-
-    // Fallback to pg driver adapter (e.g. Hyperdrive or direct PostgreSQL)
+    // Hyperdrive terminates TLS internally to Supabase, so disable SSL on the local Worker hop.
     const pool = new Pool({
         connectionString,
         max: 1,
-        ssl: connectionString && !connectionString.includes("localhost")
-            ? { rejectUnauthorized: false }
-            : undefined,
+        connectionTimeoutMillis: 10000,
+        ssl:
+            !isHyperdrive && connectionString && !connectionString.includes("localhost")
+                ? { rejectUnauthorized: false }
+                : undefined,
     });
     const adapter = new PrismaPg(pool);
     return new WasmPrismaClient({
@@ -49,6 +41,7 @@ function createPrismaClient() {
 }
 
 // Lazy proxy so PrismaClient is never instantiated at module top-level in workerd
+// and TCP sockets are never shared across Cloudflare Worker requests.
 export const prisma = new Proxy({} as WasmPrismaClient, {
     get(_target, prop) {
         const client = createPrismaClient();

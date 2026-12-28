@@ -191,6 +191,10 @@ export async function GET(req: Request) {
         const { searchParams } = new URL(req.url);
         const courseId = searchParams.get("courseId");
         const courseName = searchParams.get("courseName");
+        const userIdsParam = searchParams.get("userIds");
+        const selectedUserIds = userIdsParam
+            ? new Set(userIdsParam.split(",").map((s) => s.trim()).filter(Boolean))
+            : null;
         const mode = searchParams.get("mode") || "training"; // "training" | "test" | "all"
         const format = searchParams.get("format"); // "json" | "csv"
         const schema = searchParams.get("schema") || "jsonobj"; // "jsonobj" | "courseobj" | "datacenter"
@@ -299,6 +303,10 @@ export async function GET(req: Request) {
                 where: { role: "member" },
                 orderBy: { createdAt: "desc" },
             });
+        }
+
+        if (selectedUserIds && selectedUserIds.size > 0) {
+            users = users.filter((u: any) => selectedUserIds.has(u.id));
         }
 
         // Transform each user into a clean DSD 50-field object

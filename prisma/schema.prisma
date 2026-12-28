@@ -73,6 +73,11 @@ model QueueBooking {
   queueNumber   Int
   appointedDate DateTime? // Admin appointed date
   isAcknowledged Boolean  @default(false) // User acknowledged
+  slipUrl        String?   // Protected API path e.g. /api/testing/slip/slips/<userId>/<file>
+  slipTransRef   String?   @unique // Unique transaction reference from bank slip
+  slipAmount     Float?    // Verified transfer amount
+  slipVerifiedAt DateTime? // Timestamp when AI verified the slip
+  slipMeta       String?   // JSON metadata: { bankName, senderName, receiverName, dateTimeIso, isThirdPartyTransfer }
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @updatedAt
 
@@ -139,4 +144,34 @@ model CsatSurvey {
 
   user          User          @relation(fields: [userId], references: [id], onDelete: Cascade)
   booking       QueueBooking  @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+}
+
+model InstituteDeployment {
+  id                 String    @id @default(uuid())
+  instanceId         String    @unique
+  orgCode            String?
+  instituteName      String
+  instituteShortName String?
+  province           String
+  region             String?
+  siteUrl            String
+  workerName         String?
+  appVersion         String?   @default("1.0.0")
+  enableTraining     Boolean   @default(true)
+  enableTesting      Boolean   @default(true)
+  totalMembers       Int       @default(0)
+  totalBookings      Int       @default(0)
+  completedTests     Int       @default(0)
+  activeCourses      Int       @default(0)
+  activeBranches     Int       @default(0)
+  isPrototype        Boolean   @default(false)
+  installedAt        DateTime  @default(now())
+  lastHeartbeatAt    DateTime  @default(now())
+  heartbeatCount     Int       @default(1)
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+
+  @@index([province])
+  @@index([orgCode])
+  @@index([lastHeartbeatAt])
 }

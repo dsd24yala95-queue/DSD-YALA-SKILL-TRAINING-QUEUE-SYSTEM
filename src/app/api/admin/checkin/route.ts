@@ -34,24 +34,27 @@ export async function POST(req: Request) {
             return NextResponse.json({ error: "ไม่พบผู้ใช้งานด้วยข้อมูลนี้" }, { status: 404 });
         }
 
-        // Find today's bookings (Asia/Bangkok)
+        // Find today's bookings (Asia/Bangkok), prioritizing Standard Skill Testing ("test")
         const { startOfDay, endOfDay } = getBangkokDayRange();
 
-        const booking = await prisma.queueBooking.findFirst({
-            where: {
-                userId: targetUser.id,
-                status: {
-                    in: ["pending", "approved", "confirmed"]
+        const booking =
+            (await prisma.queueBooking.findFirst({
+                where: {
+                    userId: targetUser.id,
+                    bookingType: "test",
+                    status: { in: ["pending", "approved", "confirmed"] },
+                    bookingDate: { gte: startOfDay, lt: endOfDay },
                 },
-                bookingDate: {
-                    gte: startOfDay,
-                    lt: endOfDay
-                }
-            },
-            orderBy: {
-                createdAt: "asc"
-            }
-        });
+                orderBy: { createdAt: "asc" },
+            })) ||
+            (await prisma.queueBooking.findFirst({
+                where: {
+                    userId: targetUser.id,
+                    status: { in: ["pending", "approved", "confirmed"] },
+                    bookingDate: { gte: startOfDay, lt: endOfDay },
+                },
+                orderBy: { createdAt: "asc" },
+            }));
 
         if (!booking) {
             return NextResponse.json({ error: "ไม่พบคิวที่ทำการจองไว้สำหรับวันนี้" }, { status: 404 });

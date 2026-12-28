@@ -6,6 +6,10 @@ import { parseProfileJson } from "@/lib/jsonEngine";
 import { motion, AnimatePresence } from "framer-motion";
 import { toast } from "sonner";
 import { formatThaiDate, formatThaiDateTime } from "@/lib/dateFormatter";
+import { readSmartCardFromAgent } from "@/lib/smartcard-client";
+import SmartCardSetupModal from "@/components/admin/SmartCardSetupModal";
+import SmartCardStatusBadge from "@/components/admin/SmartCardStatusBadge";
+import { exportSingleApplicationPdf, exportBatchApplicationPdf } from "@/lib/pdfApplicationExporter";
 
 interface QueueRow {
     id: string;
@@ -22,6 +26,11 @@ interface QueueRow {
     isAcknowledged?: boolean;
     createdAt: any;
     profileJson?: string;
+    slipUrl?: string | null;
+    slipTransRef?: string | null;
+    slipAmount?: number | null;
+    slipVerifiedAt?: string | null;
+    slipMeta?: string | null;
 }
 
 const STATUS_LABELS: { [key: string]: { label: string; cls: string } } = {
@@ -49,12 +58,15 @@ export default function AdminQueuePage() {
 
     // Modal state for appointment scheduling
     const [modalQueue, setModalQueue] = useState<QueueRow | null>(null);
+    const [slipPreviewQueue, setSlipPreviewQueue] = useState<QueueRow | null>(null);
     const [appointedDate, setAppointedDate] = useState("");
     const [appointedLocation, setAppointedLocation] = useState("สถาบันพัฒนาฝีมือแรงงาน 24 ยะลา");
     const [modalLoading, setModalLoading] = useState(false);
 
     // Confirm delete state
     const [deleteTarget, setDeleteTarget] = useState<string | null>(null);
+    const [bulkDeleteTarget, setBulkDeleteTarget] = useState<{ mode: "selected" | "all"; ids: string[] } | null>(null);
+    const [bulkDeleting, setBulkDeleting] = useState(false);
 
     // Bulk select state
     const [selectedRows, setSelectedRows] = useState<Set<string>>(new Set());
@@ -67,6 +79,62 @@ export default function AdminQueuePage() {
 
     // Call queue in-progress tracker {[queueId]: true}
     const [callingQueue, setCallingQueue] = useState<{ [id: string]: boolean }>({});
+
+    // Live Queue Check-in & Smart Card Reader States
+    const [checkinInput, setCheckinInput] = useState("");
+    const [checkingIn, setCheckingIn] = useState(false);
+    const [readingCard, setReadingCard] = useState(false);
+    const [showCardSetupModal, setShowCardSetupModal] = useState(false);
+
+    const submitCheckin = async (rawTerm: string) => {
+        const idCard = rawTerm.trim();
+        if (!idCard) {
+            toast.error("กรุณากรอกเลขบัตรประชาชน");
+            return;
+        }
+        if (checkingIn) return;
+        setCheckingIn(true);
+        const tId = toast.loading("กำลังค้นหาข้อมูล...");
+        try {
+            const res = await fetch("/api/admin/checkin", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ idCard }),
+            });
+            const data = (await res.json()) as { error?: string; user?: { fullName?: string } };
+            if (!res.ok) throw new Error(data.error || "Check-in failed");
+            toast.success(`รายงานตัวสำเร็จ: ${data.user?.fullName || idCard}`, { id: tId });
+            setCheckinInput("");
+            loadQueues();
+        } catch (err: unknown) {
+            toast.error(err instanceof Error ? err.message : "เกิดข้อผิดพลาด", { id: tId });
+        } finally {
+            setCheckingIn(false);
+        }
+    };
+
+    const handleReadCardCheckin = async () => {
+        setReadingCard(true);
+        const tId = toast.loading("กำลังอ่านบัตรประชาชนจากเครื่องเสียบบัตร...");
+        try {
+            const cardRes = await readSmartCardFromAgent();
+            if (!cardRes.succeeded || !cardRes.draft?.reg_citizenid) {
+                if (cardRes.errorCode === "AGENT_NOT_RUNNING") {
+                    toast.dismiss(tId);
+                    setShowCardSetupModal(true);
+                    return;
+                }
+                toast.error(cardRes.message || "ไม่พบเลขบัตรประชาชนบนชิปการ์ด", { id: tId });
+                return;
+            }
+            const cid = cardRes.draft.reg_citizenid.trim();
+            setCheckinInput(cid);
+            toast.dismiss(tId);
+            await submitCheckin(cid);
+        } finally {
+            setReadingCard(false);
+        }
+    };
 
     // Walk-in Queue Booking States
     const [walkInModalOpen, setWalkInModalOpen] = useState(false);
@@ -239,9 +307,54 @@ export default function AdminQueuePage() {
         }
     }, []);
 
+    const [enableTrainingQueueCall, setEnableTrainingQueueCall] = useState(false);
+    const [togglingTrainingCall, setTogglingTrainingCall] = useState(false);
+
     useEffect(() => {
         loadQueues();
     }, [loadQueues]);
+
+    useEffect(() => {
+        let active = true;
+        fetch("/api/admin/settings?key=enableTrainingQueueCall")
+            .then((res) => (res.ok ? res.json() : null))
+            .then((data: { value?: string | null } | null) => {
+                if (active && data) {
+                    setEnableTrainingQueueCall(data.value === "true");
+                }
+            })
+            .catch(() => {});
+        return () => {
+            active = false;
+        };
+    }, []);
+
+    const toggleTrainingQueueCall = async () => {
+        if (togglingTrainingCall) return;
+        const nextVal = !enableTrainingQueueCall;
+        setTogglingTrainingCall(true);
+        try {
+            const res = await fetch("/api/admin/settings", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    key: "enableTrainingQueueCall",
+                    value: String(nextVal),
+                }),
+            });
+            if (!res.ok) throw new Error("Failed to update setting");
+            setEnableTrainingQueueCall(nextVal);
+            toast.info(
+                nextVal
+                    ? "🔔 เปิดการเรียกคิวสำหรับการฝึกอบรมแล้ว (มีผลกับเจ้าหน้าที่ทุกคน)"
+                    : "🔕 ปิดการเรียกคิวสำหรับการฝึกอบรมแล้ว (ใช้เฉพาะทดสอบมาตรฐาน)"
+            );
+        } catch {
+            toast.error("ไม่สามารถบันทึกการตั้งค่าได้");
+        } finally {
+            setTogglingTrainingCall(false);
+        }
+    };
 
     // ── Status update helpers ───────────────────────────────────────
     const updateStatus = async (queueId: string, newStatus: string, extraData?: object) => {
@@ -396,6 +509,10 @@ export default function AdminQueuePage() {
 
     // ── Call Queue — fires Full Screen Alert on Member's device & Audio Speech ────────
     const callQueue = async (q: QueueRow) => {
+        if (q.type !== "test" && !(enableTrainingQueueCall && q.type === "training")) {
+            toast.error("ระบบเรียกคิวใช้เฉพาะการทดสอบมาตรฐาน (เปิดสวิตช์ 'เรียกคิวฝึกอบรม' หากต้องการใช้งาน)");
+            return;
+        }
         setCallingQueue(prev => ({ ...prev, [q.id]: true }));
         try {
             const res = await fetch("/api/admin/queues/call", {
@@ -408,18 +525,19 @@ export default function AdminQueuePage() {
                     itemName: q.itemName
                 })
             });
-            const data = await res.json();
+            const data = (await res.json()) as { error?: string; callCount?: number };
+            if (!res.ok) throw new Error(data.error || "Call failed");
             
             // Trigger Thai Audio Announcement
             speakQueueCall(q);
 
-            if (data.callCount > 1) {
+            if ((data.callCount ?? 1) > 1) {
                 toast.info(`🔊 เรียกคิวซ้ำครั้งที่ ${data.callCount} — ${q.memberName}`);
             } else {
                 toast.success(`🔊 เรียกคิว ${q.memberName} เรียบร้อยแล้ว!`);
             }
-        } catch (e) {
-            toast.error("เกิดข้อผิดพลาดในการเรียกคิว");
+        } catch (e: unknown) {
+            toast.error(e instanceof Error ? e.message : "เกิดข้อผิดพลาดในการเรียกคิว");
         } finally {
             setCallingQueue(prev => ({ ...prev, [q.id]: false }));
         }
@@ -455,12 +573,41 @@ export default function AdminQueuePage() {
 
     const handleDelete = async (id: string) => {
         try {
-            await fetch(`/api/bookings?id=${id}`, { method: "DELETE" });
+            const res = await fetch(`/api/bookings?id=${id}`, { method: "DELETE" });
+            if (!res.ok) throw new Error("Delete failed");
             toast.success("ลบคิวสำเร็จ");
             setDeleteTarget(null);
+            setSelectedRows(prev => {
+                const next = new Set(prev);
+                next.delete(id);
+                return next;
+            });
             await loadQueues();
         } catch (e) {
             toast.error("ไม่สามารถลบรายการได้");
+        }
+    };
+
+    const handleBulkDelete = async () => {
+        if (!bulkDeleteTarget || bulkDeleteTarget.ids.length === 0) return;
+        setBulkDeleting(true);
+        const tId = toast.loading(`กำลังลบ ${bulkDeleteTarget.ids.length} รายการ...`);
+        try {
+            const res = await fetch("/api/bookings", {
+                method: "DELETE",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ ids: bulkDeleteTarget.ids }),
+            });
+            const data = (await res.json()) as { deletedCount?: number; error?: string };
+            if (!res.ok) throw new Error(data.error || "Bulk delete failed");
+            toast.success(`ลบสำเร็จ ${data.deletedCount ?? bulkDeleteTarget.ids.length} รายการ`, { id: tId });
+            setBulkDeleteTarget(null);
+            setSelectedRows(new Set());
+            await loadQueues();
+        } catch (err: unknown) {
+            toast.error(err instanceof Error ? err.message : "ไม่สามารถลบรายการได้", { id: tId });
+        } finally {
+            setBulkDeleting(false);
         }
     };
 
@@ -492,7 +639,22 @@ export default function AdminQueuePage() {
                     </h1>
                     <p className="text-xs text-slate-400 mt-1">อนุมัติคิว กำหนดวันนัดหมาย อัปเดตสถานะ และจัดการรายการจองทั้งหมดของ สพร.24 ยะลา</p>
                 </div>
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-2 flex-wrap">
+                    <button
+                        type="button"
+                        disabled={togglingTrainingCall}
+                        onClick={toggleTrainingQueueCall}
+                        className={`flex items-center justify-center gap-2 px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-bold border transition-all active:scale-95 shrink-0 disabled:opacity-60 ${
+                            enableTrainingQueueCall
+                                ? "bg-indigo-50 text-indigo-700 border-indigo-200 hover:bg-indigo-100"
+                                : "bg-slate-100 text-slate-500 border-slate-200 hover:bg-slate-200"
+                        }`}
+                        title="เปิด-ปิดฟังก์ชันเรียกคิวสำหรับรายการฝึกอบรม (มีผลกับเจ้าหน้าที่ทุกคน)"
+                    >
+                        <i className={`fa-solid ${enableTrainingQueueCall ? "fa-toggle-on text-indigo-600 text-base" : "fa-toggle-off text-slate-400 text-base"}`}></i>
+                        <span>{enableTrainingQueueCall ? "เรียกคิวฝึกอบรม: เปิด" : "เรียกคิวฝึกอบรม: ปิด"}</span>
+                    </button>
+
                     <button
                         onClick={() => {
                             setAudioCallEnabled((prev) => !prev);
@@ -542,41 +704,56 @@ export default function AdminQueuePage() {
             {/* Live Queue Check-in Section */}
             <div className="bg-white rounded-2xl border border-indigo-100 p-5 shadow-sm mb-6 flex flex-col md:flex-row gap-4 items-center justify-between">
                 <div>
-                    <h2 className="text-lg font-bold text-indigo-700 flex items-center gap-2">
-                        <i className="fa-solid fa-id-card text-indigo-500"></i>
-                        ระบบรับรายงานตัวหน้างาน (Live Queue Check-in)
-                    </h2>
-                    <p className="text-xs text-slate-500 mt-1">ใช้เลขบัตรประชาชนของประชาชนที่เดินทางมาถึง เพื่อกดยืนยันการรายงานตัวเข้าคิวของวันนี้</p>
+                    <div className="flex flex-wrap items-center gap-2.5">
+                        <h2 className="text-lg font-bold text-indigo-700 flex items-center gap-2">
+                            <i className="fa-solid fa-id-card text-indigo-500"></i>
+                            ระบบรับรายงานตัวหน้างาน (Live Queue Check-in)
+                        </h2>
+                        <SmartCardStatusBadge
+                            onOpenSetup={() => setShowCardSetupModal(true)}
+                            refreshKey={showCardSetupModal}
+                        />
+                    </div>
+                    <p className="text-xs text-slate-500 mt-1">เสียบบัตรประชาชน หรือกรอกเลขบัตร 13 หลัก / เบอร์โทร แล้วกด Enter เพื่อยืนยันรายงานตัวเข้าคิววันนี้</p>
                 </div>
-                <div className="flex w-full md:w-auto gap-2">
+                <div className="flex flex-wrap w-full md:w-auto gap-2">
                     <input
                         type="text"
                         id="checkinInput"
-                        placeholder="กรอกเลขบัตรประชาชน 13 หลัก"
-                        className="flex-1 md:w-64 px-4 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-indigo-500 bg-slate-50"
-                    />
-                    <button
-                        onClick={async () => {
-                            const input = document.getElementById("checkinInput") as HTMLInputElement;
-                            const idCard = input.value.trim();
-                            if (!idCard) { toast.error("กรุณากรอกเลขบัตรประชาชน"); return; }
-                            const tId = toast.loading("กำลังค้นหาข้อมูล...");
-                            try {
-                                const res = await fetch("/api/admin/checkin", {
-                                    method: "POST",
-                                    headers: { "Content-Type": "application/json" },
-                                    body: JSON.stringify({ idCard })
-                                });
-                                const data = await res.json();
-                                if (!res.ok) throw new Error(data.error || "Check-in failed");
-                                toast.success(`รายงานตัวสำเร็จ: ${data.user?.fullName || idCard}`, { id: tId });
-                                input.value = "";
-                                loadQueues();
-                            } catch (e: any) {
-                                toast.error(e.message, { id: tId });
+                        value={checkinInput}
+                        disabled={checkingIn || readingCard}
+                        onChange={(e) => {
+                            const val = e.target.value;
+                            setCheckinInput(val);
+                            const digits = val.replace(/[^0-9]/g, "");
+                            if (digits.length === 13 && !checkingIn) {
+                                void submitCheckin(digits);
                             }
                         }}
-                        className="px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm rounded-xl transition-all shadow-md shadow-indigo-500/20 shrink-0"
+                        onKeyDown={(e) => {
+                            if (e.key === "Enter") {
+                                e.preventDefault();
+                                void submitCheckin(checkinInput);
+                            }
+                        }}
+                        placeholder="เลขบัตร 13 หลัก / เบอร์โทร (กด Enter)"
+                        className="flex-1 md:w-64 px-4 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-indigo-500 bg-slate-50 font-mono"
+                    />
+                    <button
+                        type="button"
+                        disabled={readingCard || checkingIn}
+                        onClick={() => void handleReadCardCheckin()}
+                        className="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white font-bold text-sm rounded-xl transition-all shadow-md shadow-emerald-500/20 shrink-0 flex items-center gap-1.5"
+                        title="อ่านข้อมูลจากเครื่องเสียบบัตร (DSD Register Web)"
+                    >
+                        <i className={`fa-solid ${readingCard ? "fa-spinner fa-spin" : "fa-id-card-clip"}`}></i>
+                        <span>{readingCard ? "กำลังอ่าน..." : "เสียบบัตร"}</span>
+                    </button>
+                    <button
+                        type="button"
+                        disabled={checkingIn || readingCard}
+                        onClick={() => void submitCheckin(checkinInput)}
+                        className="px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white font-bold text-sm rounded-xl transition-all shadow-md shadow-indigo-500/20 shrink-0"
                     >
                         รับรายงานตัว
                     </button>
@@ -618,13 +795,13 @@ export default function AdminQueuePage() {
                     onClick={() => setFilterType('training')}
                     className={`px-5 py-2.5 rounded-xl font-bold text-sm transition-all whitespace-nowrap ${filterType === 'training' ? 'bg-amber-500 text-white shadow-md shadow-amber-500/20' : 'text-slate-500 hover:bg-slate-50'}`}
                 >
-                    <i className="fa-solid fa-chalkboard-user mr-2"></i> หลักสูตรการฝึกอบรม
+                    <i className="fa-solid fa-chalkboard-user mr-2"></i> ฝึกอบรม (รายรุ่น · ไม่เรียกคิว)
                 </button>
                 <button 
                     onClick={() => setFilterType('test')}
                     className={`px-5 py-2.5 rounded-xl font-bold text-sm transition-all whitespace-nowrap ${filterType === 'test' ? 'bg-emerald-500 text-white shadow-md shadow-emerald-500/20' : 'text-slate-500 hover:bg-slate-50'}`}
                 >
-                    <i className="fa-solid fa-clipboard-check mr-2"></i> สาขาการทดสอบมาตรฐาน
+                    <i className="fa-solid fa-clipboard-check mr-2"></i> ทดสอบมาตรฐาน (ใช้เรียกคิว)
                 </button>
             </div>
 
@@ -637,6 +814,56 @@ export default function AdminQueuePage() {
                     <i className="fa-solid fa-download"></i>
                     Export JSON {selectedRows.size > 0 && `(${selectedRows.size})`}
                 </button>
+                {selectedRows.size > 0 && (
+                    <button
+                        type="button"
+                        onClick={async () => {
+                            const targets = queues.filter((q) => selectedRows.has(q.id));
+                            if (targets.length === 0) return;
+                            const tId = toast.loading(`กำลังสร้างใบสมัคร PDF (${targets.length} คน)...`);
+                            try {
+                                await exportBatchApplicationPdf(
+                                    targets.map((q) => ({
+                                        fullName: q.memberName,
+                                        phoneNumber: q.memberPhone,
+                                        profileJson: q.profileJson,
+                                    })),
+                                    {
+                                        coursename: targets[0]?.itemName || "ผู้สมัคร",
+                                        regist_training: targets[0]?.type === "training" ? 1 : 2,
+                                    }
+                                );
+                                toast.success(`ดาวน์โหลดใบสมัคร PDF (${targets.length} คน) สำเร็จ!`, { id: tId });
+                            } catch (err: unknown) {
+                                toast.error(err instanceof Error ? err.message : "สร้าง PDF ไม่สำเร็จ", { id: tId });
+                            }
+                        }}
+                        className="px-4 py-2 bg-indigo-600 text-white text-sm font-bold rounded-xl hover:bg-indigo-700 transition-colors flex items-center gap-2 shadow-sm"
+                    >
+                        <i className="fa-solid fa-file-pdf"></i>
+                        พิมพ์ที่เลือก ({selectedRows.size}) PDF
+                    </button>
+                )}
+                {selectedRows.size > 0 && (
+                    <button
+                        type="button"
+                        onClick={() => setBulkDeleteTarget({ mode: "selected", ids: Array.from(selectedRows) })}
+                        className="px-4 py-2 bg-rose-600 text-white text-sm font-bold rounded-xl hover:bg-rose-700 transition-colors flex items-center gap-2 shadow-sm"
+                    >
+                        <i className="fa-solid fa-trash-can"></i>
+                        ลบที่เลือก ({selectedRows.size})
+                    </button>
+                )}
+                {filtered.length > 0 && (
+                    <button
+                        type="button"
+                        onClick={() => setBulkDeleteTarget({ mode: "all", ids: filtered.map((q) => q.id) })}
+                        className="px-4 py-2 bg-rose-50 text-rose-600 border border-rose-200 text-sm font-bold rounded-xl hover:bg-rose-100 transition-colors flex items-center gap-2"
+                    >
+                        <i className="fa-solid fa-trash"></i>
+                        ลบทั้งหมด ({filtered.length})
+                    </button>
+                )}
                 <div className="relative flex-1 min-w-[200px]">
                     <i className="fa-solid fa-search absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
                     <input
@@ -763,6 +990,16 @@ export default function AdminQueuePage() {
                                                     {q.type === "test" ? "ทดสอบ" : "อบรม"}
                                                 </span>
                                                 <p className="text-xs text-slate-700 mt-1 font-semibold">{q.itemName}</p>
+                                                {q.type === "test" && q.slipUrl && (
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => setSlipPreviewQueue(q)}
+                                                        className="mt-1.5 inline-flex items-center gap-1.5 px-2 py-0.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-700 text-[11px] font-bold transition-colors"
+                                                    >
+                                                        <i className="fa-solid fa-receipt text-[10px]"></i>
+                                                        <span>สลิป ฿{(q.slipAmount ?? 0).toLocaleString()} • ดูหลักฐาน</span>
+                                                    </button>
+                                                )}
                                             </td>
                                             <td className="px-4 py-3.5 hidden xl:table-cell">
                                                 {q.level ? (
@@ -809,8 +1046,8 @@ export default function AdminQueuePage() {
                                                         </button>
                                                     )}
 
-                                                    {/* ── เรียกคิว — always visible for active queues ── */}
-                                                    {q.status !== "cancelled" && q.status !== "completed" && q.status !== "passed" && q.status !== "pending" && (
+                                                    {/* ── เรียกคิว — always visible for Standard Skill Testing ("test"), and for Training when enableTrainingQueueCall is ON ── */}
+                                                    {(q.type === "test" || (enableTrainingQueueCall && q.type === "training")) && q.status !== "cancelled" && q.status !== "completed" && q.status !== "passed" && q.status !== "pending" && (
                                                         <button
                                                             onClick={() => callQueue(q)}
                                                             disabled={callingQueue[q.id]}
@@ -845,6 +1082,35 @@ export default function AdminQueuePage() {
                                                             </button>
                                                         </>
                                                     )}
+
+                                                    {/* PDF Application Form */}
+                                                    <button
+                                                        type="button"
+                                                        onClick={async () => {
+                                                            const tId = toast.loading("กำลังสร้างใบสมัคร PDF...");
+                                                            try {
+                                                                await exportSingleApplicationPdf(
+                                                                    {
+                                                                        fullName: q.memberName,
+                                                                        phoneNumber: q.memberPhone,
+                                                                        profileJson: q.profileJson,
+                                                                    },
+                                                                    {
+                                                                        coursename: q.itemName,
+                                                                        regist_training: q.type === "training" ? 1 : 2,
+                                                                    }
+                                                                );
+                                                                toast.success("เปิดใบสมัคร PDF แล้ว", { id: tId });
+                                                            } catch (err: unknown) {
+                                                                toast.error(err instanceof Error ? err.message : "สร้าง PDF ไม่สำเร็จ", { id: tId });
+                                                            }
+                                                        }}
+                                                        className="px-2.5 py-1.5 rounded-xl bg-rose-50 text-rose-600 text-xs font-bold hover:bg-rose-100 transition-all flex items-center gap-1 border border-rose-200/70"
+                                                        title="พิมพ์ใบสมัคร PDF (2 หน้า)"
+                                                    >
+                                                        <i className="fa-solid fa-file-pdf"></i>
+                                                        <span>PDF</span>
+                                                    </button>
 
                                                     {/* Delete — available for ALL queue statuses */}
                                                     <button
@@ -903,6 +1169,19 @@ export default function AdminQueuePage() {
                                         {modalQueue.type === "test" ? "ทดสอบมาตรฐาน" : "ฝึกอบรม"}
                                     </span>
                                 </div>
+                                {modalQueue.type === "test" && modalQueue.slipUrl && (
+                                    <div className="flex justify-between items-center text-sm pt-2 border-t border-slate-200/70">
+                                        <span className="text-slate-500">หลักฐานชำระเงิน</span>
+                                        <button
+                                            type="button"
+                                            onClick={() => setSlipPreviewQueue(modalQueue)}
+                                            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-100 hover:bg-emerald-200 text-emerald-800 text-xs font-bold transition-colors"
+                                        >
+                                            <i className="fa-solid fa-receipt"></i>
+                                            ดูสลิป (฿{(modalQueue.slipAmount ?? 0).toLocaleString()})
+                                        </button>
+                                    </div>
+                                )}
                             </div>
 
                             <div className="mb-4">
@@ -989,6 +1268,57 @@ export default function AdminQueuePage() {
                                     className="flex-1 py-2.5 rounded-xl bg-red-600 text-white text-sm font-bold hover:bg-red-700 transition-all"
                                 >
                                     ลบออกจากระบบ
+                                </button>
+                            </div>
+                        </motion.div>
+                    </motion.div>
+                )}
+            </AnimatePresence>
+
+            {/* ── Bulk Delete Confirm Modal ─────────────────────────────────────── */}
+            <AnimatePresence>
+                {bulkDeleteTarget && (
+                    <motion.div
+                        initial={{ opacity: 0 }}
+                        animate={{ opacity: 1 }}
+                        exit={{ opacity: 0 }}
+                        className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4 backdrop-blur-sm"
+                    >
+                        <motion.div
+                            initial={{ opacity: 0, scale: 0.92 }}
+                            animate={{ opacity: 1, scale: 1 }}
+                            exit={{ opacity: 0, scale: 0.92 }}
+                            className="bg-white rounded-3xl shadow-2xl p-8 w-full max-w-sm text-center"
+                        >
+                            <div className="w-16 h-16 rounded-full bg-rose-100 flex items-center justify-center mx-auto mb-4">
+                                <i className="fa-solid fa-trash-can text-rose-600 text-2xl"></i>
+                            </div>
+                            <h3 className="font-black text-slate-800 text-lg mb-2">
+                                {bulkDeleteTarget.mode === "selected"
+                                    ? `ยืนยันลบที่เลือก (${bulkDeleteTarget.ids.length} รายการ)`
+                                    : `ยืนยันลบทั้งหมดที่แสดง (${bulkDeleteTarget.ids.length} รายการ)`}
+                            </h3>
+                            <p className="text-sm text-slate-500 mb-6">
+                                การลบนี้จะลบข้อมูลทั้งหมด{" "}
+                                <strong className="text-rose-600">{bulkDeleteTarget.ids.length} รายการ</strong>{" "}
+                                ออกจากฐานข้อมูลถาวร ไม่สามารถกู้คืนได้
+                            </p>
+                            <div className="flex gap-3">
+                                <button
+                                    type="button"
+                                    disabled={bulkDeleting}
+                                    onClick={() => setBulkDeleteTarget(null)}
+                                    className="flex-1 py-2.5 rounded-xl bg-slate-100 text-slate-600 text-sm font-bold hover:bg-slate-200 transition-all disabled:opacity-50"
+                                >
+                                    ยกเลิก
+                                </button>
+                                <button
+                                    type="button"
+                                    disabled={bulkDeleting}
+                                    onClick={handleBulkDelete}
+                                    className="flex-1 py-2.5 rounded-xl bg-rose-600 text-white text-sm font-bold hover:bg-rose-700 transition-all disabled:opacity-50"
+                                >
+                                    {bulkDeleting ? "กำลังลบ..." : "ยืนยันลบ"}
                                 </button>
                             </div>
                         </motion.div>
@@ -1350,6 +1680,93 @@ export default function AdminQueuePage() {
                     </motion.div>
                 )}
             </AnimatePresence>
+            {/* ── Slip Preview Lightbox Modal ──────────────────────────────── */}
+            <AnimatePresence>
+                {slipPreviewQueue && slipPreviewQueue.slipUrl && (() => {
+                    let meta: any = {};
+                    try {
+                        meta = slipPreviewQueue.slipMeta ? JSON.parse(slipPreviewQueue.slipMeta) : {};
+                    } catch {
+                        meta = {};
+                    }
+                    return (
+                        <motion.div
+                            initial={{ opacity: 0 }}
+                            animate={{ opacity: 1 }}
+                            exit={{ opacity: 0 }}
+                            onClick={() => setSlipPreviewQueue(null)}
+                            className="fixed inset-0 bg-black/70 z-[60] flex items-center justify-center p-4 backdrop-blur-sm"
+                        >
+                            <motion.div
+                                initial={{ opacity: 0, scale: 0.94 }}
+                                animate={{ opacity: 1, scale: 1 }}
+                                exit={{ opacity: 0, scale: 0.94 }}
+                                onClick={(e) => e.stopPropagation()}
+                                className="bg-white rounded-3xl shadow-2xl max-w-md w-full p-5 overflow-hidden"
+                            >
+                                <div className="flex items-start justify-between gap-2 mb-3">
+                                    <div>
+                                        <h3 className="font-black text-slate-800 text-base flex items-center gap-2">
+                                            <i className="fa-solid fa-receipt text-emerald-600"></i>
+                                            หลักฐานสลิปค่าสมัครทดสอบ
+                                        </h3>
+                                        <p className="text-xs text-slate-500 mt-0.5">
+                                            ผู้สมัคร: <strong className="text-slate-700">{slipPreviewQueue.memberName}</strong>
+                                        </p>
+                                    </div>
+                                    <button
+                                        type="button"
+                                        onClick={() => setSlipPreviewQueue(null)}
+                                        className="w-8 h-8 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center"
+                                    >
+                                        <i className="fa-solid fa-xmark"></i>
+                                    </button>
+                                </div>
+
+                                <div className="rounded-2xl bg-slate-900/95 border border-slate-200 overflow-hidden max-h-[55vh] flex items-center justify-center mb-3">
+                                    <img
+                                        src={slipPreviewQueue.slipUrl}
+                                        alt="สลิปโอนเงิน"
+                                        className="max-h-[55vh] w-auto object-contain"
+                                    />
+                                </div>
+
+                                <div className="bg-slate-50 rounded-2xl p-3.5 text-xs space-y-1.5 border border-slate-100">
+                                    <div className="flex justify-between">
+                                        <span className="text-slate-500">ยอดเงินที่ตรวจผ่าน:</span>
+                                        <strong className="text-emerald-700">฿{(slipPreviewQueue.slipAmount ?? 0).toLocaleString()}</strong>
+                                    </div>
+                                    <div className="flex justify-between gap-2">
+                                        <span className="text-slate-500 shrink-0">ผู้โอนบนสลิป:</span>
+                                        <span className="font-bold text-slate-800 text-right flex items-center gap-1.5 flex-wrap justify-end">
+                                            {meta.senderName || "-"}
+                                            {meta.isThirdPartyTransfer && (
+                                                <span className="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-extrabold">
+                                                    โอนแทนผู้สมัคร
+                                                </span>
+                                            )}
+                                        </span>
+                                    </div>
+                                    <div className="flex justify-between">
+                                        <span className="text-slate-500">ธนาคาร / เวลาโอน:</span>
+                                        <span className="font-semibold text-slate-700">{meta.bankName || "-"} {meta.dateTimeDisplay ? `• ${meta.dateTimeDisplay}` : ""}</span>
+                                    </div>
+                                    <div className="flex justify-between gap-2">
+                                        <span className="text-slate-500 shrink-0">เลขอ้างอิง (Ref):</span>
+                                        <code className="font-bold text-indigo-700 truncate">{slipPreviewQueue.slipTransRef || "-"}</code>
+                                    </div>
+                                </div>
+                            </motion.div>
+                        </motion.div>
+                    );
+                })()}
+            </AnimatePresence>
+
+            <SmartCardSetupModal
+                isOpen={showCardSetupModal}
+                onClose={() => setShowCardSetupModal(false)}
+                onConnectedAndRetry={handleReadCardCheckin}
+            />
         </div>
     );
 }

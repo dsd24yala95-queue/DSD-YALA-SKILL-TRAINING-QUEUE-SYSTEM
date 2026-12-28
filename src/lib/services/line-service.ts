@@ -112,8 +112,16 @@ export async function getLineQuotaInfo() {
     }
 }
 
+export function getLineAppUrl(): string {
+    return (
+        process.env.NEXT_PUBLIC_SITE_URL ||
+        process.env.NEXTAUTH_URL ||
+        "https://dsd-yala-skill-queue.dsd24yala-95.workers.dev"
+    ).replace(/\/+$/, "");
+}
+
 export function generateMessageTemplate(messageType: string, data: any) {
-    const appUrl = process.env.NEXTAUTH_URL || "https://dsd-yala-skill-training-queue-system.onrender.com";
+    const appUrl = getLineAppUrl();
 
     switch (messageType) {
         // 1. Welcome & Registration Flex Card
@@ -330,8 +338,9 @@ export function generateMessageTemplate(messageType: string, data: any) {
                 }
             };
 
-        // 5. Completed Assessment Result
+        // 5. Completed / Passed Assessment Result
         case "completed":
+        case "passed":
             return {
                 type: "flex",
                 altText: `ยินดีด้วย! ผ่านการประเมิน: ${data.itemName || "บริการ"}`,
@@ -340,7 +349,7 @@ export function generateMessageTemplate(messageType: string, data: any) {
                     header: {
                         type: "box",
                         layout: "vertical",
-                        backgroundColor: "#7C3AED",
+                        backgroundColor: "#059669",
                         contents: [
                             { type: "text", text: "🎉 ผลการประเมิน: ผ่าน", color: "#FFFFFF", weight: "bold", size: "lg", align: "center" }
                         ]
@@ -350,7 +359,7 @@ export function generateMessageTemplate(messageType: string, data: any) {
                         layout: "vertical",
                         contents: [
                             { type: "text", text: `ขอแสดงความยินดีด้วย! ท่านผ่านการทดสอบ/ฝึกอบรม`, size: "xs", color: "#64748B", wrap: true },
-                            { type: "text", text: `หลักสูตร: ${data.itemName || "ไม่ระบุ"}`, weight: "bold", size: "sm", margin: "sm", wrap: true }
+                            { type: "text", text: `หลักสูตร/สาขา: ${data.itemName || "ไม่ระบุ"}`, weight: "bold", size: "sm", margin: "sm", wrap: true }
                         ]
                     },
                     footer: {
@@ -361,12 +370,187 @@ export function generateMessageTemplate(messageType: string, data: any) {
                                 type: "button",
                                 action: { type: "uri", label: "ดูวุฒิบัตร/ผลประเมิน", uri: `${appUrl}/profile` },
                                 style: "primary",
-                                color: "#7C3AED"
+                                color: "#059669"
                             }
                         ]
                     }
                 }
             };
+
+        // 6. Near Queue Warning (+5 queues ahead)
+        case "near_queue":
+            return {
+                type: "flex",
+                altText: `เตรียมตัวให้พร้อม! อีก ${data.queuesAway || 5} คิวจะถึงคิวของคุณ`,
+                contents: {
+                    type: "bubble",
+                    header: {
+                        type: "box",
+                        layout: "vertical",
+                        backgroundColor: "#F59E0B",
+                        contents: [
+                            { type: "text", text: "⏳ ใกล้ถึงคิวของคุณแล้ว!", color: "#FFFFFF", weight: "bold", size: "lg", align: "center" }
+                        ]
+                    },
+                    body: {
+                        type: "box",
+                        layout: "vertical",
+                        spacing: "sm",
+                        contents: [
+                            { type: "text", text: `อีกประมาณ ${data.queuesAway || 5} คิวจะถึงคิวของคุณ`, weight: "bold", size: "md", color: "#B45309", align: "center", wrap: true },
+                            { type: "text", text: `คิวของคุณ: #${data.queueNumber || "-"}`, size: "lg", weight: "bold", color: "#1E293B", align: "center" },
+                            { type: "text", text: `รายการ: ${data.itemName || "ไม่ระบุ"}`, size: "xs", color: "#64748B", align: "center", wrap: true },
+                            { type: "text", text: `กรุณากลับมายังบริเวณจุดรอรับบริการ`, size: "xs", color: "#DC2626", align: "center", margin: "md", wrap: true }
+                        ]
+                    },
+                    footer: {
+                        type: "box",
+                        layout: "vertical",
+                        contents: [
+                            {
+                                type: "button",
+                                action: { type: "uri", label: "เช็คสถานะคิวสด", uri: `${appUrl}/profile` },
+                                style: "primary",
+                                color: "#F59E0B"
+                            }
+                        ]
+                    }
+                }
+            };
+
+        // 7. Failed Assessment Result
+        case "failed":
+            return {
+                type: "flex",
+                altText: `แจ้งผลการประเมิน: ${data.itemName || "บริการ"}`,
+                contents: {
+                    type: "bubble",
+                    header: {
+                        type: "box",
+                        layout: "vertical",
+                        backgroundColor: "#DC2626",
+                        contents: [
+                            { type: "text", text: "แจ้งผลการประเมิน", color: "#FFFFFF", weight: "bold", size: "lg", align: "center" }
+                        ]
+                    },
+                    body: {
+                        type: "box",
+                        layout: "vertical",
+                        spacing: "sm",
+                        contents: [
+                            { type: "text", text: `รายการ: ${data.itemName || "ไม่ระบุ"}`, weight: "bold", size: "sm", wrap: true },
+                            { type: "text", text: `ผลการประเมิน: ยังไม่ผ่านเกณฑ์ในรอบนี้ ท่านสามารถสมัครเข้ารับการทดสอบรอบถัดไปได้`, size: "xs", color: "#64748B", wrap: true }
+                        ]
+                    },
+                    footer: {
+                        type: "box",
+                        layout: "vertical",
+                        contents: [
+                            {
+                                type: "button",
+                                action: { type: "uri", label: "ดูรายละเอียดในโปรไฟล์", uri: `${appUrl}/profile` },
+                                style: "primary",
+                                color: "#DC2626"
+                            }
+                        ]
+                    }
+                }
+            };
+
+        // 8. Cancelled Booking
+        case "cancelled":
+            return {
+                type: "flex",
+                altText: `แจ้งยกเลิกรายการ: ${data.itemName || "บริการ"}`,
+                contents: {
+                    type: "bubble",
+                    header: {
+                        type: "box",
+                        layout: "vertical",
+                        backgroundColor: "#475569",
+                        contents: [
+                            { type: "text", text: "แจ้งยกเลิกรายการจอง", color: "#FFFFFF", weight: "bold", size: "lg", align: "center" }
+                        ]
+                    },
+                    body: {
+                        type: "box",
+                        layout: "vertical",
+                        spacing: "sm",
+                        contents: [
+                            { type: "text", text: `รายการ: ${data.itemName || "ไม่ระบุ"}`, weight: "bold", size: "sm", wrap: true },
+                            { type: "text", text: `สถานะการจองของท่านถูกยกเลิกแล้ว หากมีข้อสงสัยกรุณาติดต่อเจ้าหน้าที่`, size: "xs", color: "#64748B", wrap: true }
+                        ]
+                    },
+                    footer: {
+                        type: "box",
+                        layout: "vertical",
+                        contents: [
+                            {
+                                type: "button",
+                                action: { type: "uri", label: "ตรวจสอบในระบบ", uri: `${appUrl}/profile` },
+                                style: "primary",
+                                color: "#475569"
+                            }
+                        ]
+                    }
+                }
+            };
+
+        // 9. Appointment Reminders (D-3 / D-1 / D-0)
+        case "reminder_d3":
+        case "reminder_d1":
+        case "reminder_d0": {
+            const reminderLabel =
+                messageType === "reminder_d0"
+                    ? "วันนี้ท่านมีนัดหมาย!"
+                    : messageType === "reminder_d1"
+                        ? "พรุ่งนี้มีนัดหมาย!"
+                        : "อีก 3 วันถึงวันนัดหมาย";
+            const headerColor =
+                messageType === "reminder_d0"
+                    ? "#DC2626"
+                    : messageType === "reminder_d1"
+                        ? "#D97706"
+                        : "#2563EB";
+            return {
+                type: "flex",
+                altText: `แจ้งเตือนนัดหมาย: ${reminderLabel} - ${data.itemName || "บริการ"}`,
+                contents: {
+                    type: "bubble",
+                    header: {
+                        type: "box",
+                        layout: "vertical",
+                        backgroundColor: headerColor,
+                        contents: [
+                            { type: "text", text: `📅 ${reminderLabel}`, color: "#FFFFFF", weight: "bold", size: "lg", align: "center" }
+                        ]
+                    },
+                    body: {
+                        type: "box",
+                        layout: "vertical",
+                        spacing: "sm",
+                        contents: [
+                            { type: "text", text: `รายการ: ${data.itemName || "ไม่ระบุ"}`, weight: "bold", size: "sm", wrap: true },
+                            { type: "text", text: `วันเวลานัดหมาย: ${data.appointedDate || "ตามประกาศสถาบัน"}`, size: "xs", color: headerColor, weight: "bold", wrap: true },
+                            { type: "text", text: `สถานที่: ${data.location || "สถาบันพัฒนาฝีมือแรงงาน 24 ยะลา"}`, size: "xs", color: "#64748B", wrap: true },
+                            { type: "text", text: `กรุณานำบัตรประชาชนตัวจริงมาด้วยเพื่อรายงานตัว`, size: "xs", color: "#475569", margin: "sm", wrap: true }
+                        ]
+                    },
+                    footer: {
+                        type: "box",
+                        layout: "vertical",
+                        contents: [
+                            {
+                                type: "button",
+                                action: { type: "uri", label: "ดูรายละเอียดนัดหมาย", uri: `${appUrl}/notifications` },
+                                style: "primary",
+                                color: headerColor
+                            }
+                        ]
+                    }
+                }
+            };
+        }
 
         // Fallback plain text message
         default:

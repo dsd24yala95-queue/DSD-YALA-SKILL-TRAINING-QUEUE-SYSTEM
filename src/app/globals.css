@@ -8,8 +8,8 @@
   --background: #ffffff;
   --foreground: #171717;
 
-  /* DSD24 YALA — Modern Government Typography System (Anuphan Primary + System Fallback) */
-  --font-primary: 'Anuphan', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Leelawadee UI', 'Thonburi', 'Sukhumvit Set', 'Noto Sans Thai', system-ui, sans-serif;
+  /* DSD24 YALA — Modern Government Typography System (Anuphan Primary via next/font + System Fallback) */
+  --font-primary: var(--font-anuphan), 'Anuphan', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Leelawadee UI', 'Thonburi', 'Sukhumvit Set', 'Noto Sans Thai', system-ui, sans-serif;
 
   /* Type Scale Tokens */
   --text-display: clamp(1.625rem, 2.2vw, 2.125rem);
@@ -425,15 +425,57 @@ body {
   box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.35);
 }
 
+/* Segmented AI Ring & Shake Animations for /login */
+@property --ai-ring-angle {
+  syntax: "<angle>";
+  initial-value: 0deg;
+  inherits: false;
+}
+
+@keyframes ai-ring-spin {
+  to {
+    --ai-ring-angle: 360deg;
+  }
+}
+
+@keyframes input-shake {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-6px); }
+  40% { transform: translateX(6px); }
+  60% { transform: translateX(-4px); }
+  80% { transform: translateX(4px); }
+}
+
+.ai-ring-active {
+  background: conic-gradient(
+    from var(--ai-ring-angle),
+    rgba(56, 189, 248, 0.95),
+    rgba(99, 102, 241, 0.95),
+    rgba(59, 130, 246, 0.25),
+    rgba(56, 189, 248, 0.95)
+  );
+  animation: ai-ring-spin 2.2s linear infinite;
+}
+
+.animate-input-shake {
+  animation: input-shake 0.38s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+}
+
 /* Print Page Isolation */
 @media print {
   body {
     background: #ffffff !important;
     color: #000000 !important;
   }
-  
-  /* Hide main background pages, headers, sidebars, and overlays when printing */
-  main, header, nav, aside, footer {
+
+  /* Hide navigation chrome when printing, while keeping <main> content visible */
+  header, nav, aside, footer {
     display: none !important;
+  }
+
+  main {
+    display: block !important;
+    overflow: visible !important;
+    padding: 0 !important;
   }
 }

@@ -5,6 +5,9 @@ import FullMemberEditForm from '@/components/admin/FullMemberEditForm';
 
 import { motion } from "framer-motion";
 import { toast } from "sonner";
+import { PROVINCE_CODE_TO_NAME } from "@/lib/dopaAddressCodes";
+import { toPhotoDataUrl } from "@/lib/smartcard-client";
+import { exportSingleApplicationPdf } from "@/lib/pdfApplicationExporter";
 
 interface Member {
     id: string;
@@ -33,6 +36,7 @@ interface Member {
     reg_address_subdistrict?: string;
     createdAt?: string;
     profileImage?: string;
+    profileJson?: string;
 }
 
 function resolveTitle(code: string) {
@@ -262,6 +266,9 @@ export default function AdminMembersPage() {
                     id: u.id,
                     role: u.role,
                     fullName: u.fullName,
+                    memberId: u.memberId,
+                    createdAt: u.createdAt,
+                    profileJson: u.profileJson,
                     reg_telephone: u.phoneNumber,
                     ...parsedProfile
                 } as Member;
@@ -397,13 +404,13 @@ export default function AdminMembersPage() {
                                         <td className="px-6 py-4">
                                             <div className="flex items-center gap-3.5">
                                                 {(() => {
-                                                    const avatarUrl = (m as any).profileImage || m.profileImage || (m as any).profileImageUrl;
-                                                    const isValid = avatarUrl && typeof avatarUrl === "string" && (avatarUrl.startsWith("http") || avatarUrl.startsWith("/"));
+                                                    const rawAvatar = (m as any).profileImage || m.profileImage || (m as any).profileImageUrl;
+                                                    const resolvedAvatar = toPhotoDataUrl(rawAvatar);
 
                                                     return (
                                                         <div className={`w-11 h-11 rounded-2xl bg-gradient-to-br ${avatarColor(i)} flex items-center justify-center text-white font-black text-base shadow-sm shrink-0 overflow-hidden`}>
-                                                            {isValid ? (
-                                                                <img src={avatarUrl} alt={formatName(m)} className="w-full h-full object-cover" />
+                                                            {resolvedAvatar ? (
+                                                                <img src={resolvedAvatar} alt={formatName(m)} className="w-full h-full object-cover" />
                                                             ) : (
                                                                 (m.reg_firstname || m.fullName || "?").charAt(0)
                                                             )}
@@ -467,7 +474,7 @@ export default function AdminMembersPage() {
                     <motion.div
                         initial={{ scale: 0.95, opacity: 0 }}
                         animate={{ scale: 1, opacity: 1 }}
-                        className="bg-white rounded-3xl shadow-2xl w-full max-w-md p-6 max-h-[80vh] overflow-y-auto"
+                        className="bg-white rounded-3xl shadow-2xl w-full max-w-xl p-6 max-h-[85vh] overflow-y-auto"
                         onClick={e => e.stopPropagation()}
                     >
                         <div className="flex items-center justify-between mb-5">
@@ -477,9 +484,17 @@ export default function AdminMembersPage() {
                             </button>
                         </div>
                         <div className="flex items-center gap-4 mb-5 pb-5 border-b border-slate-100">
-                            <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-indigo-400 to-blue-600 flex items-center justify-center text-white text-2xl font-bold shadow-md">
-                                {(selected.reg_firstname || selected.fullName || "?").charAt(0)}
-                            </div>
+                            {toPhotoDataUrl(selected.profileImage) ? (
+                                <img
+                                    src={toPhotoDataUrl(selected.profileImage)!}
+                                    alt={formatName(selected)}
+                                    className="w-16 h-20 rounded-2xl object-cover border border-slate-200 shadow-md bg-slate-50 shrink-0"
+                                />
+                            ) : (
+                                <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-indigo-400 to-blue-600 flex items-center justify-center text-white text-2xl font-bold shadow-md shrink-0">
+                                    {(selected.reg_firstname || selected.fullName || "?").charAt(0)}
+                                </div>
+                            )}
                             <div>
                                 <p className="font-black text-slate-800 text-lg leading-tight">{formatName(selected)}</p>
                                 <p className="text-xs text-slate-400 mt-0.5">รหัสสมาชิก: {selected.id}</p>
@@ -490,7 +505,7 @@ export default function AdminMembersPage() {
                                 { label: "บัตรประชาชน", value: selected.reg_citizenid, icon: "fa-id-card" },
                                 { label: "เบอร์โทร", value: selected.reg_telephone, icon: "fa-phone" },
                                 { label: "อีเมล", value: selected.reg_email, icon: "fa-envelope" },
-                                { label: "จังหวัด", value: selected.reg_address_province, icon: "fa-location-dot" },
+                                { label: "จังหวัด", value: PROVINCE_CODE_TO_NAME[selected.reg_address_province || ""] || selected.reg_address_province, icon: "fa-location-dot" },
                                 { label: "วันที่ลงทะเบียน", value: selected.createdAt ? new Date(selected.createdAt).toLocaleDateString("th-TH") : undefined, icon: "fa-calendar" },
                             ].filter(f => f.value).map((f, i) => (
                                 <div key={i} className="flex items-center gap-3 p-3 rounded-xl bg-slate-50">
@@ -504,11 +519,32 @@ export default function AdminMembersPage() {
                         </div>
 
                         <div className="flex gap-3 mt-6 pt-4 border-t border-slate-100">
+                            <button
+                                type="button"
+                                onClick={async () => {
+                                    const tId = toast.loading("กำลังสร้างใบสมัคร PDF...");
+                                    try {
+                                        await exportSingleApplicationPdf({
+                                            fullName: selected.fullName,
+                                            phoneNumber: selected.reg_telephone,
+                                            email: selected.reg_email,
+                                            idCard: selected.reg_citizenid,
+                                            profileJson: selected.profileJson || (selected as any),
+                                        });
+                                        toast.success("เปิดใบสมัคร PDF แล้ว", { id: tId });
+                                    } catch (err: unknown) {
+                                        toast.error(err instanceof Error ? err.message : "สร้าง PDF ไม่สำเร็จ", { id: tId });
+                                    }
+                                }}
+                                className="flex-1 py-2.5 rounded-xl bg-indigo-600 text-white font-bold text-sm hover:bg-indigo-700 transition-all flex items-center justify-center gap-2 shadow-sm"
+                            >
+                                <i className="fa-solid fa-file-pdf"></i> ใบสมัคร PDF
+                            </button>
                             <button onClick={() => { setEditMember(selected); setSelected(null); }} className="flex-1 py-2.5 rounded-xl bg-slate-100 text-slate-700 font-bold text-sm hover:bg-slate-200 transition-all flex items-center justify-center gap-2">
                                 <i className="fa-solid fa-pen-to-square"></i> แก้ไข
                             </button>
-                            <button onClick={() => { setDeleteMember(selected); setSelected(null); }} className="flex-1 py-2.5 rounded-xl bg-red-50 text-red-600 font-bold text-sm hover:bg-red-100 transition-all flex items-center justify-center gap-2">
-                                <i className="fa-solid fa-trash"></i> ลบ
+                            <button onClick={() => { setDeleteMember(selected); setSelected(null); }} className="py-2.5 px-4 rounded-xl bg-red-50 text-red-600 font-bold text-sm hover:bg-red-100 transition-all flex items-center justify-center gap-2">
+                                <i className="fa-solid fa-trash"></i>
                             </button>
                         </div>
                     </motion.div>
@@ -521,7 +557,7 @@ export default function AdminMembersPage() {
                     <motion.div
                         initial={{ scale: 0.95, opacity: 0 }}
                         animate={{ scale: 1, opacity: 1 }}
-                        className="bg-white rounded-3xl shadow-2xl w-full max-w-md p-6"
+                        className="bg-white rounded-3xl shadow-2xl w-full max-w-2xl p-6"
                         onClick={e => e.stopPropagation()}
                     >
                         <div className="flex items-center justify-between mb-5">

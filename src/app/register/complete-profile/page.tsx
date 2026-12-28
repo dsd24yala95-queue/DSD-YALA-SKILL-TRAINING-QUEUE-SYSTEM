@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { motion } from "framer-motion";
 import { toast } from "sonner";
 import { useAuth } from "@/context/AuthContext";
+import IdPhotoVerifyModal from "@/components/shared/IdPhotoVerifyModal";
 
 export default function CompleteProfilePage() {
     const router = useRouter();
@@ -14,6 +15,7 @@ export default function CompleteProfilePage() {
     const [phoneNumber, setPhoneNumber] = useState("");
     const [avatarUrl, setAvatarUrl] = useState("");
     const [uploadingImage, setUploadingImage] = useState(false);
+    const [pendingPhotoFile, setPendingPhotoFile] = useState<File | null>(null);
     const [submitting, setSubmitting] = useState(false);
 
     useEffect(() => {
@@ -32,17 +34,20 @@ export default function CompleteProfilePage() {
         }
     }, [authLoading, user, profile, router]);
 
-    // Handle Image Selection and Upload to Supabase Storage
-    const handleImageChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    // Handle Image Selection -> Verify & Crop via IdPhotoVerifyModal
+    const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
         const file = e.target.files?.[0];
         if (!file) return;
+        setPendingPhotoFile(file);
+        e.target.value = "";
+    };
 
-        // Preview locally immediately
-        const localPreview = URL.createObjectURL(file);
-        setAvatarUrl(localPreview);
+    const handleVerifiedPhotoConfirm = async (processedFile: File, dataUrl: string) => {
+        setPendingPhotoFile(null);
+        setAvatarUrl(dataUrl);
 
         const formData = new FormData();
-        formData.append("file", file);
+        formData.append("file", processedFile);
         if (user?.id) {
             formData.append("userId", user.id);
         }
@@ -277,6 +282,11 @@ export default function CompleteProfilePage() {
                     </button>
                 </form>
             </motion.div>
+            <IdPhotoVerifyModal
+                file={pendingPhotoFile}
+                onCancel={() => setPendingPhotoFile(null)}
+                onConfirm={handleVerifiedPhotoConfirm}
+            />
         </div>
     );
 }

@@ -9,11 +9,20 @@ export async function POST(req: Request) {
         const { phoneNumber, password, fullName, profileJson, lineUserId } = body;
 
         if (!phoneNumber || !password) {
-            return NextResponse.json({ error: "Missing required fields" }, { status: 400 });
+            return NextResponse.json({ error: "กรุณาระบุเบอร์โทรศัพท์และรหัสผ่าน" }, { status: 400 });
+        }
+
+        const cleanPhone = String(phoneNumber).replace(/\D/g, "");
+        if (!/^0\d{9}$/.test(cleanPhone)) {
+            return NextResponse.json({ error: "กรุณากรอกเบอร์โทรศัพท์ให้ถูกต้อง (10 หลัก ขึ้นต้นด้วย 0)" }, { status: 400 });
+        }
+
+        if (typeof password !== "string" || password.length < 6) {
+            return NextResponse.json({ error: "รหัสผ่านต้องมีความยาวอย่างน้อย 6 ตัวอักษร" }, { status: 400 });
         }
 
         const existingUser = await prisma.user.findUnique({
-            where: { phoneNumber }
+            where: { phoneNumber: cleanPhone }
         });
 
         if (existingUser) {
@@ -27,7 +36,7 @@ export async function POST(req: Request) {
 
         const user = await prisma.user.create({
             data: {
-                phoneNumber,
+                phoneNumber: cleanPhone,
                 passwordHash,
                 fullName,
                 memberId,

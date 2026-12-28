@@ -1,10 +1,12 @@
 "use client";
 
 import React, { useState, useEffect, useCallback } from "react";
+import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
 import { toast } from "sonner";
 import MapLocationPickerModal from "@/components/MapLocationPickerModal";
 import ApplicantListModal from "@/components/admin/ApplicantListModal";
+import TestingPaymentConfigModal from "@/components/admin/TestingPaymentConfigModal";
 import { formatDateRangeTh } from "@/lib/dateFormatter";
 
 interface MasterBranch {
@@ -38,12 +40,19 @@ export default function AdminTestingPage() {
     const [statusFilter, setStatusFilter] = useState("all");
 
     const [modalOpen, setModalOpen] = useState(false);
+    const [paymentConfigOpen, setPaymentConfigOpen] = useState(false);
     const [mapPickerOpen, setMapPickerOpen] = useState(false);
     const [editTarget, setEditTarget] = useState<MasterBranch | null>(null);
     const [form, setForm] = useState<any>({ ...emptyBranch });
     const [saving, setSaving] = useState(false);
     const [deleteConfirm, setDeleteConfirm] = useState<string | null>(null);
-    const [applicantModalTarget, setApplicantModalTarget] = useState<{ id: string; name: string } | null>(null);
+    const [applicantModalTarget, setApplicantModalTarget] = useState<{
+        id: string;
+        name: string;
+        fromDate?: string;
+        toDate?: string;
+        locationName?: string;
+    } | null>(null);
 
     const loadBranches = useCallback(async () => {
         setLoading(true);
@@ -165,12 +174,20 @@ export default function AdminTestingPage() {
                     </p>
                 </div>
 
-                <button
-                    onClick={openAdd}
-                    className="flex items-center justify-center gap-2 px-5 py-2.5 bg-gradient-to-r from-[#6366F1] to-[#4F46E5] hover:from-[#4F46E5] hover:to-[#4338CA] text-white rounded-2xl text-xs sm:text-sm font-bold shadow-md shadow-indigo-500/20 transition-all active:scale-95 shrink-0"
-                >
-                    <i className="fa-solid fa-plus"></i> เพิ่มสาขาทดสอบใหม่
-                </button>
+                <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+                    <button
+                        onClick={() => setPaymentConfigOpen(true)}
+                        className="flex items-center justify-center gap-2 px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-2xl text-xs sm:text-sm font-bold shadow-md shadow-emerald-500/20 transition-all active:scale-95"
+                    >
+                        <i className="fa-solid fa-money-check-dollar"></i> ตั้งค่าการชำระเงินทดสอบ
+                    </button>
+                    <button
+                        onClick={openAdd}
+                        className="flex items-center justify-center gap-2 px-5 py-2.5 bg-gradient-to-r from-[#6366F1] to-[#4F46E5] hover:from-[#4F46E5] hover:to-[#4338CA] text-white rounded-2xl text-xs sm:text-sm font-bold shadow-md shadow-indigo-500/20 transition-all active:scale-95"
+                    >
+                        <i className="fa-solid fa-plus"></i> เพิ่มสาขาทดสอบใหม่
+                    </button>
+                </div>
             </div>
 
             {/* Summary Counters */}
@@ -255,7 +272,14 @@ export default function AdminTestingPage() {
                                     initial={{ opacity: 0, y: 10 }}
                                     animate={{ opacity: 1, y: 0 }}
                                     transition={{ delay: i * 0.04 }}
-                                    className="bg-white rounded-2xl border border-slate-100 shadow-sm p-5 hover:shadow-md hover:-translate-y-0.5 transition-all group flex flex-col justify-between"
+                                    onClick={() => setApplicantModalTarget({
+                                        id: b.id,
+                                        name: b.branchName,
+                                        fromDate: b.Date,
+                                        toDate: b.DateEnd,
+                                        locationName: b.LocationName,
+                                    })}
+                                    className="bg-white rounded-2xl border border-slate-100 shadow-sm p-5 hover:shadow-md hover:border-indigo-200 hover:-translate-y-0.5 transition-all group flex flex-col justify-between cursor-pointer"
                                 >
                                     <div>
                                         <div className="flex items-start justify-between mb-3">
@@ -300,6 +324,7 @@ export default function AdminTestingPage() {
                                                     }
                                                     target="_blank"
                                                     rel="noopener noreferrer"
+                                                    onClick={(e) => e.stopPropagation()}
                                                     className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200/60 text-[11px] font-bold transition-all"
                                                 >
                                                     <i className="fa-solid fa-map-location-dot text-indigo-500"></i>
@@ -338,16 +363,30 @@ export default function AdminTestingPage() {
                                         </div>
                                     </div>
 
-                                    <div className="flex gap-2 mt-4 pt-3 border-t border-slate-50">
+                                    <div className="flex flex-wrap gap-2 mt-4 pt-3 border-t border-slate-50" onClick={(e) => e.stopPropagation()}>
                                     <button
                                         type="button"
-                                        onClick={() => setApplicantModalTarget({ id: b.id, name: b.branchName })}
+                                        onClick={() => setApplicantModalTarget({
+                                        id: b.id,
+                                        name: b.branchName,
+                                        fromDate: b.Date,
+                                        toDate: b.DateEnd,
+                                        locationName: b.LocationName,
+                                    })}
                                         className="py-2 px-3 rounded-xl bg-indigo-50 text-indigo-700 hover:bg-indigo-100 text-xs font-bold transition-all flex items-center gap-1.5 border border-indigo-200/60 shadow-sm"
                                         title="ดูรายชื่อผู้สมัครและพิมพ์ใบเซ็นชื่อ"
                                     >
-                                        <i className="fa-solid fa-[#6366F1] fa-users text-indigo-600"></i>
-                                        <span>ใบเซ็นชื่อ / รายชื่อ</span>
+                                        <i className="fa-solid fa-users text-indigo-600"></i>
+                                        <span>รายชื่อ</span>
                                     </button>
+                                    <Link
+                                        href={`/admin/walkin?type=test&itemId=${encodeURIComponent(b.id)}`}
+                                        className="py-2 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition-all flex items-center gap-1.5 shadow-sm"
+                                        title="สมัครเพิ่มในสาขานี้"
+                                    >
+                                        <i className="fa-solid fa-user-plus"></i>
+                                        <span>สมัครเพิ่ม</span>
+                                    </Link>
                                     <button onClick={() => openEdit(b)} className="flex-1 py-2 rounded-xl border border-slate-200 text-xs font-bold text-slate-600 hover:bg-slate-50 transition-all">
                                         <i className="fa-solid fa-pen mr-1"></i> แก้ไข
                                     </button>
@@ -543,6 +582,15 @@ export default function AdminTestingPage() {
                 itemId={applicantModalTarget?.id || ""}
                 itemName={applicantModalTarget?.name || ""}
                 itemType="test"
+                fromDate={applicantModalTarget?.fromDate}
+                toDate={applicantModalTarget?.toDate}
+                locationName={applicantModalTarget?.locationName}
+            />
+
+            {/* Payment Config Modal */}
+            <TestingPaymentConfigModal
+                isOpen={paymentConfigOpen}
+                onClose={() => setPaymentConfigOpen(false)}
             />
         </div>
     );

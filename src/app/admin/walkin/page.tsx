@@ -5,6 +5,11 @@ import { motion, AnimatePresence } from "framer-motion";
 import { toast } from "sonner";
 import FullMemberEditForm from "@/components/admin/FullMemberEditForm";
 import Link from "next/link";
+import { readSmartCardFromAgent, SmartCardDraft, toPhotoDataUrl } from "@/lib/smartcard-client";
+import SmartCardSetupModal from "@/components/admin/SmartCardSetupModal";
+import SmartCardStatusBadge from "@/components/admin/SmartCardStatusBadge";
+import { exportSingleApplicationPdf } from "@/lib/pdfApplicationExporter";
+import ThaiIdOcrButton from "@/components/shared/ThaiIdOcrButton";
 
 interface MasterCourse {
     id: string;
@@ -13,6 +18,7 @@ interface MasterCourse {
     maxSeats: number;
     currentQueue: number;
     Date?: string;
+    DateEnd?: string;
     status: string;
 }
 
@@ -34,7 +40,6 @@ interface UserSearchResult {
 }
 
 export default function AdminWalkInPage() {
-    const [regMode, setRegMode] = useState<"quick" | "full">("quick");
     const [bookingType, setBookingType] = useState<"training" | "test">("training");
     
     // Master data
@@ -44,24 +49,31 @@ export default function AdminWalkInPage() {
 
     // Selected item for queue booking
     const [selectedItemId, setSelectedItemId] = useState("");
+    const [preselectItemId, setPreselectItemId] = useState<string | null>(null);
+
+    useEffect(() => {
+        if (typeof window === "undefined") return;
+        const params = new URLSearchParams(window.location.search);
+        const typeParam = params.get("type");
+        const itemIdParam = params.get("itemId");
+        if (typeParam === "test" || typeParam === "training") {
+            setBookingType(typeParam);
+        }
+        if (itemIdParam) {
+            setPreselectItemId(itemIdParam);
+        }
+    }, []);
 
     // Search existing user
     const [searchQuery, setSearchQuery] = useState("");
     const [searching, setSearching] = useState(false);
     const [selectedUser, setSelectedUser] = useState<UserSearchResult | null>(null);
 
-    // Quick form
-    const [quickForm, setQuickForm] = useState({
-        title: "001",
-        fullName: "",
-        phoneNumber: "",
-        citizenId: "",
-        email: "",
-        education: "ปริญญาตรี",
-    });
-
     // Submitting state
     const [submitting, setSubmitting] = useState(false);
+    const [readingCard, setReadingCard] = useState(false);
+    const [showCardSetupModal, setShowCardSetupModal] = useState(false);
+    const [cardDraft, setCardDraft] = useState<SmartCardDraft | null>(null);
 
     // Ticket result state
     const [issuedTicket, setIssuedTicket] = useState<{
@@ -104,11 +116,23 @@ export default function AdminWalkInPage() {
 
     useEffect(() => {
         if (bookingType === "training" && courses.length > 0) {
-            setSelectedItemId(courses[0].id);
+            if (preselectItemId && courses.some((c) => c.id === preselectItemId)) {
+                setSelectedItemId(preselectItemId);
+                setPreselectItemId(null);
+            } else {
+                setSelectedItemId(courses[0].id);
+            }
         } else if (bookingType === "test" && branches.length > 0) {
-            setSelectedItemId(branches[0].id);
+            if (preselectItemId && branches.some((b) => b.id === preselectItemId)) {
+                setSelectedItemId(preselectItemId);
+                setPreselectItemId(null);
+            } else {
+                setSelectedItemId(branches[0].id);
+            }
+        } else {
+            setSelectedItemId("");
         }
-    }, [bookingType, courses, branches]);
+    }, [bookingType, courses, branches, preselectItemId]);
 
     // Search user by phone or citizen ID
     const handleSearchUser = async () => {
@@ -153,9 +177,71 @@ export default function AdminWalkInPage() {
         }
     };
 
-    // Quick Form Walk-in Submission
-    const handleQuickSubmit = async (e: React.FormEvent) => {
+    const applyCardDraft = async (draft: SmartCardDraft, toastId?: string | number) => {
+        const cid = (draft.reg_citizenid || "").trim();
+        const fullName = `${draft.reg_firstname || ""} ${draft.reg_lastname || ""}`.trim();
+
+        setCardDraft(draft);
+        if (cid) setSearchQuery(cid);
+
+        if (cid) {
+            const res = await fetch(`/api/users?role=member`);
+            if (res.ok) {
+                const members = (await res.json()) as any[];
+                const found = members.find(
+                    (m) =>
+                        (m.idCard && m.idCard === cid) ||
+                        (m.profileJson && m.profileJson.includes(cid))
+                );
+                if (found) {
+                    let parsedProfile: any = {};
+                    try { if (found.profileJson) parsedProfile = JSON.parse(found.profileJson); } catch {}
+                    setSelectedUser({
+                        id: found.id,
+                        fullName: found.fullName || fullName,
+                        phoneNumber: found.phoneNumber || parsedProfile.reg_telephone || "",
+                        citizenId: parsedProfile.reg_citizenid || found.idCard || cid,
+                        memberId: found.memberId,
+                        profileImage: found.profileImage || parsedProfile.profileImage || draft.profileImage,
+                    });
+                    toast.success(`พบข้อมูลเดิมในระบบ: ${found.fullName || fullName}`, toastId ? { id: toastId } : undefined);
+                    return;
+                }
+            }
+        }
+
+        setSelectedUser(null);
+        toast.success(
+            `อ่านข้อมูลสำเร็จ: ${fullName || cid} (กรอกเบอร์โทรเพื่อลงทะเบียนใหม่)`,
+            toastId ? { id: toastId } : undefined
+        );
+    };
+
+    // Read Thai National ID Smart Card via DSD Register Web local agent
+    const handleReadSmartCard = async () => {
+        setReadingCard(true);
+        const tId = toast.loading("กำลังอ่านข้อมูลจากบัตรประชาชน...");
+        try {
+            const cardRes = await readSmartCardFromAgent();
+            if (!cardRes.succeeded || !cardRes.draft) {
+                if (cardRes.errorCode === "AGENT_NOT_RUNNING") {
+                    toast.dismiss(tId);
+                    setShowCardSetupModal(true);
+                    return;
+                }
+                toast.error(cardRes.message || "ไม่สามารถอ่านบัตรประชาชนได้", { id: tId });
+                return;
+            }
+            await applyCardDraft(cardRes.draft, tId);
+        } finally {
+            setReadingCard(false);
+        }
+    };
+
+    // Existing User 1-Click Walk-in Submission
+    const handleExistingUserSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
+        if (!selectedUser) return;
 
         let selectedItemName = "";
         if (bookingType === "training") {
@@ -166,30 +252,17 @@ export default function AdminWalkInPage() {
             selectedItemName = b ? b.branchName : "";
         }
 
-        if (!selectedUser && (!quickForm.fullName || !quickForm.phoneNumber)) {
-            toast.error("กรุณากรอกชื่อ-นามสกุล และเบอร์โทรศัพท์");
-            return;
-        }
-
         setSubmitting(true);
         const tId = toast.loading("กำลังออกบัตรคิว Walk-in...");
 
         try {
-            const payload: any = {
-                type: bookingType,
-                itemId: selectedItemId,
-                itemName: selectedItemName,
+            const payload: Record<string, string> = {
+                existingUserId: selectedUser.id,
             };
-
-            if (selectedUser) {
-                payload.existingUserId = selectedUser.id;
-            } else {
-                payload.title = quickForm.title;
-                payload.fullName = quickForm.fullName;
-                payload.phoneNumber = quickForm.phoneNumber;
-                payload.citizenId = quickForm.citizenId;
-                payload.email = quickForm.email;
-                payload.education = quickForm.education;
+            if (selectedItemId && selectedItemName) {
+                payload.type = bookingType;
+                payload.itemId = selectedItemId;
+                payload.itemName = selectedItemName;
             }
 
             const res = await fetch("/api/admin/walkin", {
@@ -207,7 +280,12 @@ export default function AdminWalkInPage() {
                 booking: data.booking,
             });
 
-            toast.success(`ออกบัตรคิว Walk-in สำเร็จ! (คิวที่: ${data.ticketCode})`, { id: tId });
+            toast.success(
+                data.ticketCode
+                    ? `ออกบัตรคิว Walk-in สำเร็จ! (คิวที่: ${data.ticketCode})`
+                    : `ลงทะเบียนสมาชิกสำเร็จ! (${data.user?.fullName || ""})`,
+                { id: tId }
+            );
         } catch (err: any) {
             toast.error(err.message || "เกิดข้อผิดพลาดในการลงทะเบียน Walk-in", { id: tId });
         } finally {
@@ -245,21 +323,25 @@ export default function AdminWalkInPage() {
             setSubmitting(true);
             const tId = toast.loading("กำลังออกบัตรคิว Walk-in (ข้อมูลเต็ม 50 ฟิลด์)...");
 
+            const fullPayload: any = {
+                title: parsed.reg_title || "001",
+                fullName,
+                phoneNumber,
+                citizenId: parsed.reg_citizenid || "",
+                email: parsed.reg_email || "",
+                education: parsed.reg_education || "",
+                profileJson: profileJsonStr,
+            };
+            if (selectedItemId && selectedItemName) {
+                fullPayload.type = bookingType;
+                fullPayload.itemId = selectedItemId;
+                fullPayload.itemName = selectedItemName;
+            }
+
             const res = await fetch("/api/admin/walkin", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({
-                    title: parsed.reg_title || "001",
-                    fullName,
-                    phoneNumber,
-                    citizenId: parsed.reg_citizenid || "",
-                    email: parsed.reg_email || "",
-                    education: parsed.reg_education || "",
-                    profileJson: profileJsonStr,
-                    type: bookingType,
-                    itemId: selectedItemId,
-                    itemName: selectedItemName,
-                }),
+                body: JSON.stringify(fullPayload),
             });
 
             const data = await res.json();
@@ -271,7 +353,12 @@ export default function AdminWalkInPage() {
                 booking: data.booking,
             });
 
-            toast.success(`ออกบัตรคิว Walk-in ข้อมูลเต็มสำเร็จ! (${data.ticketCode})`, { id: tId });
+            toast.success(
+                data.ticketCode
+                    ? `ออกบัตรคิว Walk-in ข้อมูลเต็มสำเร็จ! (${data.ticketCode})`
+                    : `บันทึกข้อมูลสมาชิก 50 ฟิลด์สำเร็จ! (${data.user?.fullName || fullName})`,
+                { id: tId }
+            );
         } catch (err: any) {
             toast.error(err.message || "เกิดข้อผิดพลาดในการลงทะเบียน Walk-in");
         } finally {
@@ -371,6 +458,11 @@ export default function AdminWalkInPage() {
                                     onChange={(e) => setSelectedItemId(e.target.value)}
                                     className="w-full px-4 py-3 rounded-2xl border border-slate-200 bg-slate-50 text-slate-800 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-blue-400/30"
                                 >
+                                    <option value="">
+                                        {courses.length === 0
+                                            ? "— ยังไม่มีหลักสูตรเปิดรับ (ลงทะเบียนสมาชิกอย่างเดียว) —"
+                                            : "— ข้ามการจองคิว (ลงทะเบียนสมาชิกอย่างเดียว) —"}
+                                    </option>
                                     {courses.map((c) => (
                                         <option key={c.id} value={c.id}>
                                             {c.courseName} ({c.durationDays} วัน | ว่าง {c.maxSeats - c.currentQueue}/{c.maxSeats} ที่นั่ง)
@@ -386,6 +478,11 @@ export default function AdminWalkInPage() {
                                     onChange={(e) => setSelectedItemId(e.target.value)}
                                     className="w-full px-4 py-3 rounded-2xl border border-slate-200 bg-slate-50 text-slate-800 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-indigo-400/30"
                                 >
+                                    <option value="">
+                                        {branches.length === 0
+                                            ? "— ยังไม่มีสาขาเปิดรับ (ลงทะเบียนสมาชิกอย่างเดียว) —"
+                                            : "— ข้ามการจองคิว (ลงทะเบียนสมาชิกอย่างเดียว) —"}
+                                    </option>
                                     {branches.map((b) => (
                                         <option key={b.id} value={b.id}>
                                             {b.branchName} ({b.levels})
@@ -407,20 +504,40 @@ export default function AdminWalkInPage() {
 
                         {/* Search Bar for Existing Member */}
                         <div className="p-4 bg-slate-50 rounded-2xl border border-slate-200/80 mb-5">
-                            <label className="block text-xs font-bold text-slate-700 mb-1.5">🔍 ค้นหาผู้สมัครเดิมด้วย เบอร์โทร หรือ บัตรประชาชน</label>
-                            <div className="flex gap-2">
+                            <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
+                                <label className="text-xs font-bold text-slate-700">🔍 ค้นหาผู้สมัครเดิมด้วย เบอร์โทร หรือ บัตรประชาชน</label>
+                                <SmartCardStatusBadge
+                                    onOpenSetup={() => setShowCardSetupModal(true)}
+                                    refreshKey={showCardSetupModal}
+                                />
+                            </div>
+                            <div className="flex flex-wrap gap-2">
                                 <input
                                     type="text"
                                     placeholder="พิมพ์เบอร์โทร หรือ เลขบัตรประชาชน 13 หลัก..."
                                     value={searchQuery}
                                     onChange={(e) => setSearchQuery(e.target.value)}
                                     onKeyDown={(e) => e.key === "Enter" && handleSearchUser()}
-                                    className="flex-1 px-4 py-2.5 rounded-xl border border-slate-200 bg-white text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-400/30 font-medium"
+                                    className="flex-1 min-w-[200px] px-4 py-2.5 rounded-xl border border-slate-200 bg-white text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-400/30 font-medium"
+                                />
+                                <button
+                                    type="button"
+                                    onClick={handleReadSmartCard}
+                                    disabled={readingCard || searching}
+                                    className="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white text-xs font-bold transition-all shadow-sm flex items-center gap-1.5"
+                                    title="อ่านข้อมูลจากเครื่องเสียบบัตร (Windows / Android OTG)"
+                                >
+                                    <i className={`fa-solid ${readingCard ? "fa-spinner fa-spin" : "fa-id-card-clip"}`}></i>
+                                    <span>{readingCard ? "กำลังอ่าน..." : "เสียบบัตรประชาชน"}</span>
+                                </button>
+                                <ThaiIdOcrButton
+                                    onScanned={(draft) => applyCardDraft(draft)}
+                                    disabled={readingCard || searching}
                                 />
                                 <button
                                     type="button"
                                     onClick={handleSearchUser}
-                                    disabled={searching}
+                                    disabled={searching || readingCard}
                                     className="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold transition-all shadow-sm flex items-center gap-2"
                                 >
                                     {searching ? <span className="loading loading-spinner loading-xs"></span> : <i className="fa-solid fa-magnifying-glass"></i>}
@@ -432,9 +549,17 @@ export default function AdminWalkInPage() {
                             {selectedUser && (
                                 <div className="mt-3 p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 flex items-center justify-between">
                                     <div className="flex items-center gap-3">
-                                        <div className="w-10 h-10 rounded-xl bg-emerald-600 text-white font-bold flex items-center justify-center text-sm shadow-sm">
-                                            {selectedUser.fullName.charAt(0)}
-                                        </div>
+                                        {toPhotoDataUrl(selectedUser.profileImage) ? (
+                                            <img
+                                                src={toPhotoDataUrl(selectedUser.profileImage)!}
+                                                alt={selectedUser.fullName}
+                                                className="w-12 h-14 rounded-xl object-cover border border-emerald-300 shadow-sm bg-white shrink-0"
+                                            />
+                                        ) : (
+                                            <div className="w-10 h-10 rounded-xl bg-emerald-600 text-white font-bold flex items-center justify-center text-sm shadow-sm shrink-0">
+                                                {selectedUser.fullName.charAt(0)}
+                                            </div>
+                                        )}
                                         <div>
                                             <p className="font-extrabold text-slate-900 text-sm">{selectedUser.fullName}</p>
                                             <p className="text-xs text-slate-600 font-medium">โทร: {selectedUser.phoneNumber} | บัตรประชาชน: {selectedUser.citizenId || "—"}</p>
@@ -449,152 +574,82 @@ export default function AdminWalkInPage() {
                                     </button>
                                 </div>
                             )}
+
+                            {/* Smart Card Photo Preview Banner (New Member from Card) */}
+                            {!selectedUser && cardDraft && (
+                                <div className="mt-3 p-3.5 rounded-xl bg-blue-50/80 border border-blue-200 flex items-center justify-between gap-3">
+                                    <div className="flex items-center gap-3 min-w-0">
+                                        {toPhotoDataUrl(cardDraft.profileImage) ? (
+                                            <img
+                                                src={toPhotoDataUrl(cardDraft.profileImage)!}
+                                                alt="ภาพจากบัตรประชาชน"
+                                                className="w-14 h-16 rounded-xl object-cover border border-blue-300 shadow-sm bg-white shrink-0"
+                                            />
+                                        ) : (
+                                            <div className="w-12 h-14 rounded-xl bg-blue-600 text-white flex items-center justify-center text-lg shadow-sm shrink-0">
+                                                <i className="fa-solid fa-id-card"></i>
+                                            </div>
+                                        )}
+                                        <div className="min-w-0">
+                                            <span className="inline-block px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 text-[10px] font-bold mb-1">
+                                                อ่านข้อมูลจากบัตรประชาชนแล้ว
+                                            </span>
+                                            <p className="font-extrabold text-slate-900 text-sm truncate">
+                                                {`${cardDraft.reg_firstname || ""} ${cardDraft.reg_lastname || ""}`.trim() || "—"}
+                                            </p>
+                                            <p className="text-xs text-slate-600 font-mono">
+                                                {cardDraft.reg_citizenid || "—"}
+                                            </p>
+                                        </div>
+                                    </div>
+                                    <button
+                                        type="button"
+                                        onClick={() => setCardDraft(null)}
+                                        className="text-xs text-slate-500 hover:text-rose-600 font-bold shrink-0"
+                                    >
+                                        ล้างข้อมูลบัตร
+                                    </button>
+                                </div>
+                            )}
                         </div>
 
                         {!selectedUser && (
-                            <>
-                                {/* Mode Selector: Quick vs Full 50 DSD Fields */}
-                                <div className="flex bg-slate-100 p-1 rounded-2xl mb-5">
-                                    <button
-                                        type="button"
-                                        onClick={() => setRegMode("quick")}
-                                        className={`flex-1 py-2 text-xs font-bold rounded-xl transition-all ${
-                                            regMode === "quick"
-                                                ? "bg-white text-indigo-600 shadow-sm"
-                                                : "text-slate-500 hover:text-slate-800"
-                                        }`}
-                                    >
-                                        ⚡ ลงทะเบียนด่วน (6 ฟิลด์หลัก)
-                                    </button>
-                                    <button
-                                        type="button"
-                                        onClick={() => setRegMode("full")}
-                                        className={`flex-1 py-2 text-xs font-bold rounded-xl transition-all ${
-                                            regMode === "full"
-                                                ? "bg-white text-indigo-600 shadow-sm"
-                                                : "text-slate-500 hover:text-slate-800"
-                                        }`}
-                                    >
-                                        📝 กรอกข้อมูลแบบเต็ม (50 ฟิลด์ DSD)
-                                    </button>
-                                </div>
-
-                                {regMode === "full" ? (
-                                    <div className="h-[60vh] border border-slate-200 rounded-2xl overflow-hidden">
-                                        <FullMemberEditForm
-                                            initialData={{}}
-                                            onSave={handleFullFormSave}
-                                            onCancel={() => setRegMode("quick")}
-                                            saving={submitting}
-                                        />
-                                    </div>
-                                ) : (
-                                    <form onSubmit={handleQuickSubmit} className="space-y-4">
-                                        <div className="grid grid-cols-3 gap-3">
-                                            <div>
-                                                <label className="block text-xs font-bold text-slate-700 mb-1">คำนำหน้า</label>
-                                                <select
-                                                    value={quickForm.title}
-                                                    onChange={(e) => setQuickForm({ ...quickForm, title: e.target.value })}
-                                                    className="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-slate-800 text-xs font-bold focus:outline-none"
-                                                >
-                                                    <option value="001">นาย</option>
-                                                    <option value="002">นาง</option>
-                                                    <option value="003">นางสาว</option>
-                                                </select>
-                                            </div>
-                                            <div className="col-span-2">
-                                                <label className="block text-xs font-bold text-slate-700 mb-1">ชื่อ-นามสกุล <span className="text-rose-500">*</span></label>
-                                                <input
-                                                    type="text"
-                                                    placeholder="เช่น สมชาย ใจดี"
-                                                    value={quickForm.fullName}
-                                                    onChange={(e) => setQuickForm({ ...quickForm, fullName: e.target.value })}
-                                                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-slate-800 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-indigo-400/30"
-                                                />
-                                            </div>
-                                        </div>
-
-                                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                                            <div>
-                                                <label className="block text-xs font-bold text-slate-700 mb-1">เบอร์โทรศัพท์ <span className="text-rose-500">*</span></label>
-                                                <input
-                                                    type="tel"
-                                                    placeholder="08XXXXXXXX"
-                                                    value={quickForm.phoneNumber}
-                                                    onChange={(e) => setQuickForm({ ...quickForm, phoneNumber: e.target.value })}
-                                                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-slate-800 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-indigo-400/30"
-                                                />
-                                            </div>
-                                            <div>
-                                                <label className="block text-xs font-bold text-slate-700 mb-1">เลขบัตรประชาชน (13 หลัก)</label>
-                                                <input
-                                                    type="text"
-                                                    maxLength={13}
-                                                    placeholder="1950100XXXXXX"
-                                                    value={quickForm.citizenId}
-                                                    onChange={(e) => setQuickForm({ ...quickForm, citizenId: e.target.value })}
-                                                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-slate-800 text-xs font-mono focus:outline-none focus:ring-2 focus:ring-indigo-400/30"
-                                                />
-                                            </div>
-                                        </div>
-
-                                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                                            <div>
-                                                <label className="block text-xs font-bold text-slate-700 mb-1">อีเมลผู้สมัคร</label>
-                                                <input
-                                                    type="email"
-                                                    placeholder="example@mail.com"
-                                                    value={quickForm.email}
-                                                    onChange={(e) => setQuickForm({ ...quickForm, email: e.target.value })}
-                                                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-slate-800 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-indigo-400/30"
-                                                />
-                                            </div>
-                                            <div>
-                                                <label className="block text-xs font-bold text-slate-700 mb-1">ระดับการศึกษา</label>
-                                                <select
-                                                    value={quickForm.education}
-                                                    onChange={(e) => setQuickForm({ ...quickForm, education: e.target.value })}
-                                                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-slate-800 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-indigo-400/30"
-                                                >
-                                                    <option value="มัธยมศึกษาตอนต้น">มัธยมศึกษาตอนต้น (ม.3)</option>
-                                                    <option value="มัธยมศึกษาตอนปลาย">มัธยมศึกษาตอนปลาย (ม.6)</option>
-                                                    <option value="ปวช.">ปวช.</option>
-                                                    <option value="ปวส.">ปวส.</option>
-                                                    <option value="ปริญญาตรี">ปริญญาตรี</option>
-                                                    <option value="สูงกว่าปริญญาตรี">สูงกว่าปริญญาตรี</option>
-                                                </select>
-                                            </div>
-                                        </div>
-
-                                        <button
-                                            type="submit"
-                                            disabled={submitting}
-                                            className="w-full py-3.5 rounded-2xl bg-gradient-to-r from-[#6366F1] to-[#4F46E5] hover:from-[#4F46E5] text-white text-sm font-black transition-all shadow-md shadow-indigo-500/20 active:scale-95 flex items-center justify-center gap-2 mt-2"
-                                        >
-                                            {submitting ? (
-                                                <><span className="loading loading-spinner loading-sm"></span> กำลังออกบัตรคิว...</>
-                                            ) : (
-                                                <><i className="fa-solid fa-ticket"></i> กดออกบัตรคิว Walk-in ทันที</>
-                                            )}
-                                        </button>
-                                    </form>
-                                )}
-                            </>
+                            <div className="border border-slate-200 rounded-2xl overflow-hidden">
+                                <FullMemberEditForm
+                                    key={cardDraft?.reg_citizenid || "empty"}
+                                    initialData={cardDraft ? { profileJson: JSON.stringify(cardDraft) } : {}}
+                                    onSave={handleFullFormSave}
+                                    onCancel={() => {
+                                        setCardDraft(null);
+                                        setSearchQuery("");
+                                    }}
+                                    saving={submitting}
+                                    autoHeight
+                                    submitLabel={
+                                        bookingType === "test" && selectedItemId
+                                            ? "บันทึกและออกบัตรคิวทดสอบ (TST)"
+                                            : selectedItemId
+                                                ? "บันทึกและลงทะเบียนเข้าอบรม"
+                                                : "บันทึกข้อมูลสมาชิกใหม่"
+                                    }
+                                />
+                            </div>
                         )}
 
                         {selectedUser && (
                             <div className="mt-4">
                                 <button
                                     type="button"
-                                    onClick={handleQuickSubmit}
+                                    onClick={handleExistingUserSubmit}
                                     disabled={submitting}
                                     className="w-full py-3.5 rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 text-white text-sm font-black transition-all shadow-md shadow-emerald-500/20 active:scale-95 flex items-center justify-center gap-2"
                                 >
                                     {submitting ? (
-                                        <><span className="loading loading-spinner loading-sm"></span> กำลังออกบัตรคิว...</>
+                                        <><span className="loading loading-spinner loading-sm"></span> กำลังบันทึกข้อมูล...</>
+                                    ) : bookingType === "test" && selectedItemId ? (
+                                        <><i className="fa-solid fa-ticket"></i> ออกบัตรคิวทดสอบ สำหรับสมาชิกนี้ ({selectedUser.fullName})</>
                                     ) : (
-                                        <><i className="fa-solid fa-ticket"></i> ออกบัตรคิว Walk-in สำหรับสมาชิกนี้ ({selectedUser.fullName})</>
+                                        <><i className="fa-solid fa-user-check"></i> ลงทะเบียนเข้าอบรม สำหรับสมาชิกนี้ ({selectedUser.fullName})</>
                                     )}
                                 </button>
                             </div>
@@ -602,12 +657,12 @@ export default function AdminWalkInPage() {
                     </div>
                 </div>
 
-                {/* RIGHT COLUMN: Issued Ticket Slip View */}
+                {/* RIGHT COLUMN: Issued Ticket / Latest Enrollment Slip View */}
                 <div className="lg:col-span-4">
                     <div className="bg-white rounded-3xl border border-slate-100 p-6 shadow-sm sticky top-6 text-center">
                         <h2 className="text-base font-black text-slate-800 mb-4 flex items-center justify-center gap-2">
-                            <i className="fa-solid fa-receipt text-indigo-600"></i>
-                            บัตรคิว Walk-in ที่ออกล่าสุด
+                            <i className={`fa-solid ${bookingType === "training" ? "fa-user-check text-indigo-600" : "fa-receipt text-indigo-600"}`}></i>
+                            {bookingType === "training" ? "ผลการลงทะเบียนล่าสุด" : "บัตรคิว Walk-in ที่ออกล่าสุด"}
                         </h2>
 
                         {issuedTicket ? (
@@ -624,16 +679,20 @@ export default function AdminWalkInPage() {
                                     <span className="inline-block px-3 py-1 bg-indigo-500/20 text-indigo-300 rounded-full text-xs font-bold border border-indigo-400/30 mb-2">
                                         สพร.24 ยะลา · Walk-in
                                     </span>
-                                    <p className="text-xs text-slate-400">หมายเลขคิวของคุณ</p>
-                                    <p className="text-4xl sm:text-5xl font-black text-amber-400 tracking-wider my-2 font-mono drop-shadow">
-                                        {issuedTicket.ticketCode}
+                                    <p className="text-xs text-slate-400">
+                                        {issuedTicket.ticketCode ? "หมายเลขคิวของคุณ" : "รหัสสมาชิกที่ลงทะเบียน"}
                                     </p>
-                                    <p className="text-xs text-indigo-200 font-semibold">{issuedTicket.booking?.itemName}</p>
+                                    <p className="text-3xl sm:text-4xl font-black text-amber-400 tracking-wider my-2 font-mono drop-shadow">
+                                        {issuedTicket.ticketCode || issuedTicket.user?.memberId || "ลงทะเบียนสำเร็จ"}
+                                    </p>
+                                    <p className="text-xs text-indigo-200 font-semibold">
+                                        {issuedTicket.booking?.itemName || "บันทึกข้อมูลสมาชิกเรียบร้อย (ยังไม่ได้เลือกหลักสูตร)"}
+                                    </p>
                                 </div>
 
                                 <div className="space-y-2 text-xs mb-6 text-slate-300">
                                     <div className="flex justify-between">
-                                        <span className="text-slate-400">ผู้ถือบัตรคิว:</span>
+                                        <span className="text-slate-400">ผู้สมัคร:</span>
                                         <span className="font-bold text-white">{issuedTicket.user?.fullName}</span>
                                     </div>
                                     <div className="flex justify-between">
@@ -641,27 +700,64 @@ export default function AdminWalkInPage() {
                                         <span className="font-mono text-white">{issuedTicket.user?.phoneNumber}</span>
                                     </div>
                                     <div className="flex justify-between">
-                                        <span className="text-slate-400">เวลาออกคิว:</span>
+                                        <span className="text-slate-400">เวลาทำรายการ:</span>
                                         <span className="text-white">{new Date().toLocaleTimeString("th-TH")}</span>
                                     </div>
                                     <div className="flex justify-between">
-                                        <span className="text-slate-400">สถานะคิว:</span>
-                                        <span className="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 font-bold">เช็กอินแล้ว</span>
+                                        <span className="text-slate-400">สถานะ:</span>
+                                        <span className="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 font-bold">
+                                            {issuedTicket.ticketCode ? "เช็กอินแล้ว" : "ลงทะเบียนแล้ว"}
+                                        </span>
                                     </div>
                                 </div>
 
                                 <div className="flex gap-2">
-                                    <button
-                                        type="button"
-                                        onClick={() => window.print()}
-                                        className="flex-1 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white font-bold text-xs border border-white/15 transition-all flex items-center justify-center gap-1.5"
-                                    >
-                                        <i className="fa-solid fa-print"></i> พิมพ์บัตรคิว
-                                    </button>
+                                    {bookingType === "training" || !issuedTicket.ticketCode ? (
+                                        <button
+                                            type="button"
+                                            onClick={async () => {
+                                                const tId = toast.loading("กำลังสร้างใบสมัคร PDF...");
+                                                try {
+                                                    const selectedCourse = courses.find((c) => c.id === (issuedTicket.booking?.itemId || selectedItemId));
+                                                    await exportSingleApplicationPdf(
+                                                        {
+                                                            fullName: issuedTicket.user?.fullName,
+                                                            phoneNumber: issuedTicket.user?.phoneNumber,
+                                                            idCard: issuedTicket.user?.idCard,
+                                                            email: issuedTicket.user?.email,
+                                                            profileJson: issuedTicket.user?.profileJson,
+                                                        },
+                                                        {
+                                                            department: "สถาบันพัฒนาฝีมือแรงงาน 24 ยะลา",
+                                                            coursename: issuedTicket.booking?.itemName || selectedCourse?.courseName || "",
+                                                            regist_training: 1,
+                                                            regist_training_hours: selectedCourse?.durationDays ? String(selectedCourse.durationDays * 6) : "30",
+                                                            fromDate: selectedCourse?.Date || null,
+                                                            toDate: selectedCourse?.DateEnd || selectedCourse?.Date || null,
+                                                        }
+                                                    );
+                                                    toast.success("เปิดใบสมัคร PDF สำเร็จ!", { id: tId });
+                                                } catch (err: unknown) {
+                                                    toast.error(err instanceof Error ? err.message : "สร้าง PDF ไม่สำเร็จ", { id: tId });
+                                                }
+                                            }}
+                                            className="flex-1 py-2.5 rounded-xl bg-rose-500/90 hover:bg-rose-600 text-white font-bold text-xs transition-all flex items-center justify-center gap-1.5 shadow-sm"
+                                        >
+                                            <i className="fa-solid fa-file-pdf"></i> พิมพ์ใบสมัคร PDF
+                                        </button>
+                                    ) : (
+                                        <button
+                                            type="button"
+                                            onClick={() => window.print()}
+                                            className="flex-1 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white font-bold text-xs border border-white/15 transition-all flex items-center justify-center gap-1.5"
+                                        >
+                                            <i className="fa-solid fa-print"></i> พิมพ์บัตรคิว
+                                        </button>
+                                    )}
                                     <button
                                         type="button"
                                         onClick={() => setIssuedTicket(null)}
-                                        className="py-2.5 px-3 rounded-xl bg-rose-500/20 text-rose-300 font-bold text-xs hover:bg-rose-500/30 transition-all"
+                                        className="py-2.5 px-3 rounded-xl bg-white/10 text-slate-300 font-bold text-xs hover:bg-white/20 transition-all"
                                     >
                                         ปิด
                                     </button>
@@ -669,15 +765,26 @@ export default function AdminWalkInPage() {
                             </motion.div>
                         ) : (
                             <div className="py-16 text-slate-300 border-2 border-dashed border-slate-200 rounded-3xl p-6">
-                                <i className="fa-solid fa-ticket text-5xl mb-3 block opacity-30 text-indigo-400"></i>
-                                <p className="text-sm font-bold text-slate-600">ยังไม่มีการออกบัตรคิว</p>
-                                <p className="text-xs text-slate-400 mt-1">เลือกประเภทบริการและกรอกข้อมูลทางด้านซ้ายเพื่อกดออกบัตรคิว Walk-in</p>
+                                <i className={`fa-solid ${bookingType === "training" ? "fa-file-signature" : "fa-ticket"} text-5xl mb-3 block opacity-30 text-indigo-400`}></i>
+                                <p className="text-sm font-bold text-slate-600">
+                                    {bookingType === "training" ? "ยังไม่มีการลงทะเบียนล่าสุด" : "ยังไม่มีการออกบัตรคิว"}
+                                </p>
+                                <p className="text-xs text-slate-400 mt-1">
+                                    {bookingType === "training"
+                                        ? "กรอกข้อมูลทางด้านซ้ายแล้วกดบันทึก เพื่อพิมพ์ใบสมัคร PDF ได้ทันที"
+                                        : "เลือกประเภทบริการและกรอกข้อมูลทางด้านซ้ายเพื่อกดออกบัตรคิว Walk-in"}
+                                </p>
                             </div>
                         )}
                     </div>
                 </div>
 
             </div>
+            <SmartCardSetupModal
+                isOpen={showCardSetupModal}
+                onClose={() => setShowCardSetupModal(false)}
+                onConnectedAndRetry={handleReadSmartCard}
+            />
         </div>
     );
 }

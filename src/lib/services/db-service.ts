@@ -28,11 +28,17 @@ export interface QueueItem {
     id?: string;
     userId: string;
     type: "test" | "training";
+    bookingType?: "test" | "training";
     itemId: string;
     itemName: string;
     status: "pending" | "confirmed" | "cancelled" | "checked_in" | "waiting_live" | "testing" | "passed" | "failed";
     appointedDate?: string;
     queueNumber?: number;
+    slipUrl?: string | null;
+    slipTransRef?: string | null;
+    slipAmount?: number | null;
+    slipVerifiedAt?: string | null;
+    slipMeta?: string | null;
     createdAt: any;
 }
 
@@ -60,7 +66,13 @@ export async function getActiveBranches(): Promise<MasterBranch[]> {
     }
 }
 
-export async function createQueueBooking(userId: string, type: "test" | "training", itemId: string, itemName: string) {
+export async function createQueueBooking(
+    userId: string,
+    type: "test" | "training",
+    itemId: string,
+    itemName: string,
+    options?: { slipVerificationToken?: string }
+) {
     try {
         const res = await fetch("/api/bookings", {
             method: "POST",
@@ -69,7 +81,10 @@ export async function createQueueBooking(userId: string, type: "test" | "trainin
                 userId,
                 bookingType: type,
                 itemId,
-                itemName
+                itemName,
+                ...(options?.slipVerificationToken
+                    ? { slipVerificationToken: options.slipVerificationToken }
+                    : {}),
             })
         });
 
@@ -77,19 +92,8 @@ export async function createQueueBooking(userId: string, type: "test" | "trainin
             const errData = await res.json().catch(() => ({}));
             throw new Error(errData.error || "Failed to create booking");
         }
-        
-        // Also create a notification
-        await fetch("/api/notifications", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-                userId,
-                title: "การจองคิวสำเร็จ",
-                message: `คุณได้ทำการจองคิว ${itemName} เรียบร้อยแล้ว โปรดรอการยืนยันจากเจ้าหน้าที่`
-            })
-        });
 
-        return true;
+        return await res.json();
     } catch (error) {
         console.error("Error creating booking:", error);
         throw error;

@@ -4,6 +4,12 @@ import { getServerSession } from "@/lib/auth-session";
 import { authOptions } from "@/lib/auth-options";
 import { STAFF_ROLES, hasStaffPermission } from "@/lib/auth-guard";
 import { getBangkokDayRange } from "@/lib/date-utils";
+import { pushMessage } from "@/lib/services/line-service";
+import {
+    getTestingPaymentConfig,
+    verifySlipVerificationToken,
+    SlipTokenPayload,
+} from "@/lib/testing-payment";
 
 export async function GET(req: Request) {
     try {
@@ -47,7 +53,7 @@ export async function POST(req: Request) {
         }
 
         const body = await req.json();
-        const { userId, bookingType, itemId, itemName } = body;
+        const { userId, bookingType, itemId, itemName, slipVerificationToken } = body;
 
         // Input validation
         if (!userId || typeof userId !== "string") {
@@ -63,6 +69,33 @@ export async function POST(req: Request) {
         const isStaff = hasStaffPermission(session.user.role);
         if (!isStaff && session.user.id !== userId) {
             return NextResponse.json({ error: "Forbidden — คุณสามารถจองคิวได้เฉพาะบัญชีของคุณเองเท่านั้น" }, { status: 403 });
+        }
+
+        // Verify payment slip token for non-staff skill testing bookings when fee > 0
+        let verifiedSlip: SlipTokenPayload | null = null;
+        if (bookingType === "test") {
+            const paymentConfig = await getTestingPaymentConfig();
+            if (slipVerificationToken && typeof slipVerificationToken === "string") {
+                const parsedToken = await verifySlipVerificationToken(slipVerificationToken);
+                if (!parsedToken) {
+                    return NextResponse.json(
+                        { error: "ผลการตรวจสอบสลิปหมดอายุหรือไม่ถูกต้อง กรุณาตรวจสอบสลิปใหม่อีกครั้ง" },
+                        { status: 400 }
+                    );
+                }
+                if (parsedToken.userId !== userId || parsedToken.branchId !== itemId) {
+                    return NextResponse.json(
+                        { error: "ข้อมูลสลิปไม่ตรงกับผู้สมัครหรือสาขาที่เลือก กรุณาตรวจสอบสลิปใหม่อีกครั้ง" },
+                        { status: 400 }
+                    );
+                }
+                verifiedSlip = parsedToken;
+            } else if (!isStaff && paymentConfig.feeAmount > 0) {
+                return NextResponse.json(
+                    { error: "กรุณาแนบและตรวจสอบสลิปโอนเงินค่าสมัครทดสอบให้ผ่านก่อนยืนยันการสมัคร" },
+                    { status: 400 }
+                );
+            }
         }
 
         // Use a Prisma transaction for Concurrency Safety
@@ -120,6 +153,17 @@ export async function POST(req: Request) {
                 queueNumber = count + 1;
             }
 
+            // 2b. Re-verify slipTransRef uniqueness inside transaction to prevent race condition
+            if (verifiedSlip?.slipTransRef) {
+                const duplicateSlip = await tx.queueBooking.findUnique({
+                    where: { slipTransRef: verifiedSlip.slipTransRef },
+                    select: { id: true },
+                });
+                if (duplicateSlip) {
+                    throw new Error("สลิปโอนเงินนี้ถูกใช้งานในการสมัครไปแล้ว ไม่สามารถใช้ซ้ำได้");
+                }
+            }
+
             // 3. Create the booking record
             const newBooking = await tx.queueBooking.create({
                 data: {
@@ -128,7 +172,16 @@ export async function POST(req: Request) {
                     itemId: itemId,
                     itemName: itemName.trim(),
                     queueNumber: queueNumber,
-                    status: "pending"
+                    status: "pending",
+                    ...(verifiedSlip
+                        ? {
+                            slipUrl: verifiedSlip.slipUrl,
+                            slipTransRef: verifiedSlip.slipTransRef,
+                            slipAmount: verifiedSlip.slipAmount,
+                            slipVerifiedAt: new Date(),
+                            slipMeta: JSON.stringify(verifiedSlip.slipMeta || {}),
+                        }
+                        : {}),
                 },
                 include: { user: true }
             });
@@ -136,88 +189,34 @@ export async function POST(req: Request) {
             return newBooking;
         });
 
-        // 4. Send LINE E-Ticket if user has linked LINE
-        if (booking.user?.lineUserId && process.env.LINE_CHANNEL_ACCESS_TOKEN) {
-            try {
-                const url = "https://api.line.me/v2/bot/message/push";
-                const headers = {
-                    "Content-Type": "application/json",
-                    "Authorization": `Bearer ${process.env.LINE_CHANNEL_ACCESS_TOKEN}`
-                };
-                
-                const flexMessage = {
-                    type: "flex",
-                    altText: "ตั๋วคิวอิเล็กทรอนิกส์ (E-Ticket)",
-                    contents: {
-                        type: "bubble",
-                        header: {
-                            type: "box",
-                            layout: "vertical",
-                            backgroundColor: "#10B981", // Emerald-500
-                            contents: [
-                                {
-                                    type: "text",
-                                    text: "DSD YALA E-TICKET",
-                                    color: "#FFFFFF",
-                                    weight: "bold",
-                                    size: "xl",
-                                    align: "center"
-                                }
-                            ]
-                        },
-                        body: {
-                            type: "box",
-                            layout: "vertical",
-                            spacing: "md",
-                            contents: [
-                                {
-                                    type: "text",
-                                    text: `คิวหมายเลข: ${booking.queueNumber}`,
-                                    weight: "bold",
-                                    size: "xxl",
-                                    color: "#047857",
-                                    align: "center"
-                                },
-                                {
-                                    type: "text",
-                                    text: `คุณ ${booking.user.fullName || "ผู้เข้ารับบริการ"}`,
-                                    size: "md",
-                                    color: "#475569",
-                                    align: "center"
-                                },
-                                {
-                                    type: "text",
-                                    text: `รายการ: ${booking.itemName}`,
-                                    size: "sm",
-                                    color: "#64748B",
-                                    wrap: true,
-                                    align: "center"
-                                },
-                                {
-                                    type: "text",
-                                    text: `กรุณารอรับการแจ้งเตือนเมื่อใกล้ถึงคิวของคุณ`,
-                                    size: "xs",
-                                    color: "#94A3B8",
-                                    wrap: true,
-                                    align: "center",
-                                    margin: "lg"
-                                }
-                            ]
-                        }
-                    }
-                };
+        // 3b. Create booking confirmation notification on the server
+        try {
+            await prisma.notification.create({
+                data: {
+                    userId,
+                    title: bookingType === "training" ? "สมัครอบรมสำเร็จ" : "จองคิวทดสอบสำเร็จ",
+                    message: `คุณได้ทำการ${bookingType === "training" ? "สมัครอบรม" : "จองคิวทดสอบ"} ${itemName.trim()} เรียบร้อยแล้ว โปรดรอการยืนยันจากเจ้าหน้าที่`,
+                    type: "general",
+                    metadata: JSON.stringify({
+                        queueId: booking.id,
+                        bookingType,
+                        itemName: booking.itemName,
+                        queueNumber: booking.queueNumber,
+                    }),
+                },
+            });
+        } catch (notifErr) {
+            console.error("[Bookings] Failed to create notification:", notifErr);
+        }
 
-                await fetch(url, { 
-                    method: "POST", 
-                    headers, 
-                    body: JSON.stringify({
-                        to: booking.user.lineUserId,
-                        messages: [flexMessage]
-                    })
-                });
-            } catch (e) {
-                console.error("Failed to send LINE E-Ticket", e);
-            }
+        // 4. Send unified LINE E-Ticket Flex Card if user has linked LINE
+        if (booking.user?.lineUserId) {
+            await pushMessage(booking.user.lineUserId, "booking_created", {
+                queueNumber: booking.queueNumber,
+                itemName: booking.itemName,
+                bookingType,
+                fullName: booking.user.fullName || "ผู้เข้ารับบริการ",
+            }).catch((e) => console.error("Failed to send LINE E-Ticket:", e));
         }
 
         return NextResponse.json(booking, { status: 201 });
@@ -414,9 +413,26 @@ export async function DELETE(req: Request) {
 
         const { searchParams } = new URL(req.url);
         const id = searchParams.get("id");
-        if (!id) return NextResponse.json({ error: "Missing booking id" }, { status: 400 });
-
         const isStaff = hasStaffPermission(session.user.role);
+
+        if (!id) {
+            // Bulk delete (staff only)
+            if (!isStaff) {
+                return NextResponse.json({ error: "Forbidden — เฉพาะเจ้าหน้าที่เท่านั้น" }, { status: 403 });
+            }
+            const body = (await req.json().catch(() => ({}))) as { ids?: unknown };
+            const ids = Array.isArray(body.ids)
+                ? body.ids.filter((x): x is string => typeof x === "string" && x.trim().length > 0)
+                : [];
+            if (ids.length === 0) {
+                return NextResponse.json({ error: "Missing booking id or ids" }, { status: 400 });
+            }
+            const result = await prisma.queueBooking.deleteMany({
+                where: { id: { in: ids } },
+            });
+            return NextResponse.json({ success: true, deletedCount: result.count });
+        }
+
         const existing = await prisma.queueBooking.findUnique({ where: { id } });
 
         if (!existing) {

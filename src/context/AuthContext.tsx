@@ -66,7 +66,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
                 email: session.user.email || null,
                 role: session.user.role,
                 phoneNumber: session.user.phoneNumber,
-                memberId: session.user.memberId,
+                memberId: session.user.memberId || undefined,
                 fullName: session.user.name || undefined
             });
             // Fetch the rest of the profile from database

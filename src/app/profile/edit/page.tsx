@@ -7,6 +7,8 @@ import { toast } from "sonner";
 import { motion, AnimatePresence } from "framer-motion";
 import Link from "next/link";
 import { parseProfileJson, buildProfileJson } from "@/lib/jsonEngine";
+import IdPhotoVerifyModal from "@/components/shared/IdPhotoVerifyModal";
+import ThaiBirthDateInput from "@/components/shared/ThaiBirthDateInput";
 
 // ================ OPTION DATA ================
 const titleOptions = [
@@ -151,6 +153,7 @@ export default function EditProfilePage() {
     const router = useRouter();
     const [saving, setSaving] = useState(false);
     const [uploadingImage, setUploadingImage] = useState(false);
+    const [pendingPhotoFile, setPendingPhotoFile] = useState<File | null>(null);
     const [activeSection, setActiveSection] = useState("personal");
     const [form, setForm] = useState<Record<string, string>>(INITIAL_FORM);
 
@@ -221,14 +224,21 @@ export default function EditProfilePage() {
         }
     };
 
-    const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
         const file = e.target.files?.[0];
         if (!file || !user) return;
+        setPendingPhotoFile(file);
+        e.target.value = "";
+    };
+
+    const handleVerifiedPhotoConfirm = async (processedFile: File) => {
+        setPendingPhotoFile(null);
+        if (!user) return;
         setUploadingImage(true);
         const toastId = toast.loading("กำลังอัปโหลดรูปภาพ...");
         try {
             const formData = new FormData();
-            formData.append("file", file);
+            formData.append("file", processedFile);
             formData.append("userId", user.id);
             const res = await fetch("/api/users/avatar", { method: "POST", body: formData });
             const data = await res.json();
@@ -397,7 +407,15 @@ export default function EditProfilePage() {
                                             <Field label="นามสกุล (ภาษาอังกฤษ)" name="reg_lastnameEng" placeholder="Last Name" />
 
                                             <Field label="เลขบัตรประชาชน (13 หลัก)" name="reg_citizenid" placeholder="1234567890123" maxLength={13} required />
-                                            <Field label="วันเดือนปีเกิด" name="reg_birth" type="date" required />
+                                            <div>
+                                                <label className={ls}>วันเดือนปีเกิด <span className="text-rose-400">*</span></label>
+                                                <ThaiBirthDateInput
+                                                    value={form.reg_birth}
+                                                    onChange={(val) => setForm((prev) => ({ ...prev, reg_birth: val }))}
+                                                    variant="dark"
+                                                    required
+                                                />
+                                            </div>
 
                                             <div>
                                                 <label className={ls}>สัญชาติ</label>
@@ -632,6 +650,11 @@ export default function EditProfilePage() {
                     </div>
                 </form>
             </motion.div>
+            <IdPhotoVerifyModal
+                file={pendingPhotoFile}
+                onCancel={() => setPendingPhotoFile(null)}
+                onConfirm={handleVerifiedPhotoConfirm}
+            />
         </div>
     );
 }

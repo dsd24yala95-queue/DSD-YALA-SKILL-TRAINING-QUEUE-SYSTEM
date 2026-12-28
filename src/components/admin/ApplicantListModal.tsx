@@ -1,8 +1,10 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
+import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
 import { toast } from "sonner";
+import { exportBatchApplicationPdf } from "@/lib/pdfApplicationExporter";
 
 interface Applicant {
     id: string;
@@ -24,6 +26,10 @@ interface ApplicantListModalProps {
     itemId: string;
     itemName: string;
     itemType: "test" | "training";
+    fromDate?: string;
+    toDate?: string;
+    durationDays?: number;
+    locationName?: string;
 }
 
 const STATUS_MAP: { [key: string]: { label: string; cls: string } } = {
@@ -61,14 +67,39 @@ export default function ApplicantListModal({
     itemId,
     itemName,
     itemType,
+    fromDate,
+    toDate,
+    durationDays,
+    locationName,
 }: ApplicantListModalProps) {
     const [applicants, setApplicants] = useState<Applicant[]>([]);
     const [loading, setLoading] = useState(true);
     const [sessionExpired, setSessionExpired] = useState(false);
     const [searchQuery, setSearchQuery] = useState("");
+    const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+    const [trainingType, setTrainingType] = useState<"1" | "2" | "3">("1");
+    const [trainingHours, setTrainingHours] = useState<string>(
+        durationDays && durationDays > 0 ? String(durationDays * 6) : "30"
+    );
+
+    useEffect(() => {
+        if (!isOpen || !itemId || itemType !== "training") return;
+        const saved = typeof window !== "undefined" ? window.localStorage.getItem(`dsd_course_pdf_meta_${itemId}`) : null;
+        if (saved) {
+            try {
+                const parsed = JSON.parse(saved) as { trainingType?: "1" | "2" | "3"; trainingHours?: string };
+                if (parsed.trainingType) setTrainingType(parsed.trainingType);
+                if (parsed.trainingHours !== undefined) setTrainingHours(parsed.trainingHours);
+                return;
+            } catch {}
+        }
+        setTrainingType("1");
+        setTrainingHours(durationDays && durationDays > 0 ? String(durationDays * 6) : "30");
+    }, [isOpen, itemId, itemType, durationDays]);
 
     useEffect(() => {
         if (!isOpen || !itemId) return;
+        setSelectedIds(new Set());
 
         async function fetchApplicants() {
             setLoading(true);
@@ -78,10 +109,13 @@ export default function ApplicantListModal({
                 if (res.ok) {
                     const data = await res.json();
                     
-                    // Filter by itemId or itemName matching
-                    const filtered = data.filter((item: any) => 
-                        item.itemId === itemId || 
-                        (item.itemName && itemName && item.itemName.toLowerCase().trim() === itemName.toLowerCase().trim())
+                    // Filter by itemType + itemId or itemName matching
+                    const filtered = data.filter((item: any) =>
+                        (!item.type || item.type === itemType) &&
+                        (
+                            item.itemId === itemId ||
+                            (item.itemName && itemName && item.itemName.toLowerCase().trim() === itemName.toLowerCase().trim())
+                        )
                     );
 
                     // Deduplicate applicants by memberName + memberPhone or userId (1 person = 1 row)
@@ -121,6 +155,8 @@ export default function ApplicantListModal({
         a.memberPhone?.includes(searchQuery) ||
         (a.queueNumber && a.queueNumber.toString().includes(searchQuery))
     );
+
+    const walkInHref = `/admin/walkin?type=${encodeURIComponent(itemType)}&itemId=${encodeURIComponent(itemId)}`;
 
     const handlePrint = () => {
         window.print();
@@ -190,10 +226,124 @@ export default function ApplicantListModal({
                             />
                         </div>
 
-                        <div className="flex items-center gap-2 w-full sm:w-auto justify-end">
-                            <span className="text-xs text-slate-500 font-semibold mr-2">
+                        <div className="flex items-center gap-2 w-full sm:w-auto justify-end flex-wrap">
+                            <span className="text-xs text-slate-500 font-semibold mr-1">
                                 ทั้งหมด <span className="text-indigo-600 font-bold">{applicants.length}</span> คน
                             </span>
+                            <Link
+                                href={walkInHref}
+                                onClick={onClose}
+                                className="px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold transition-all shadow-sm flex items-center gap-1.5"
+                            >
+                                <i className="fa-solid fa-user-plus"></i> สมัครเพิ่ม
+                            </Link>
+                            {filteredList.length > 0 && (
+                                <button
+                                    type="button"
+                                    onClick={async () => {
+                                        const targets =
+                                            selectedIds.size > 0
+                                                ? filteredList.filter((a) => selectedIds.has(a.id))
+                                                : filteredList;
+                                        if (targets.length === 0) {
+                                            toast.error("กรุณาเลือกผู้สมัครอย่างน้อย 1 คน");
+                                            return;
+                                        }
+                                        if (itemType === "training" && typeof window !== "undefined") {
+                                            window.localStorage.setItem(
+                                                `dsd_course_pdf_meta_${itemId}`,
+                                                JSON.stringify({ trainingType, trainingHours })
+                                            );
+                                        }
+                                        const tId = toast.loading(`กำลังสร้างใบสมัคร PDF (${targets.length} คน)...`);
+                                        try {
+                                            await exportBatchApplicationPdf(
+                                                targets.map((a) => ({
+                                                    fullName: a.memberName,
+                                                    phoneNumber: a.memberPhone,
+                                                    profileJson: a.profileJson,
+                                                })),
+                                                {
+                                                    department: locationName || "สถาบันพัฒนาฝีมือแรงงาน 24 ยะลา",
+                                                    coursename: itemName,
+                                                    regist_training: itemType === "training" ? Number(trainingType) : 2,
+                                                    regist_training_hours: itemType === "training" ? trainingHours : "",
+                                                    fromDate: fromDate || null,
+                                                    toDate: toDate || null,
+                                                }
+                                            );
+                                            toast.success(`ดาวน์โหลดใบสมัคร PDF (${targets.length} คน) สำเร็จ!`, { id: tId });
+                                        } catch (err: unknown) {
+                                            toast.error(err instanceof Error ? err.message : "สร้าง PDF ไม่สำเร็จ", { id: tId });
+                                        }
+                                    }}
+                                    className="px-3.5 py-2 bg-rose-600 hover:bg-rose-700 text-white rounded-xl text-xs font-bold transition-all shadow-sm flex items-center gap-1.5"
+                                    title={selectedIds.size > 0 ? "ดาวน์โหลดใบสมัคร PDF เฉพาะคนที่เลือก" : "ดาวน์โหลดใบสมัคร PDF 2 หน้าครบทุกคน"}
+                                >
+                                    <i className="fa-solid fa-file-pdf"></i>
+                                    {selectedIds.size > 0 ? `พิมพ์ที่เลือก (${selectedIds.size}) PDF` : "ใบสมัครทั้งรุ่น (PDF)"}
+                                </button>
+                            )}
+                            {filteredList.length > 0 && (
+                                <button
+                                    type="button"
+                                    onClick={async () => {
+                                        const targets =
+                                            selectedIds.size > 0
+                                                ? filteredList.filter((a) => selectedIds.has(a.id))
+                                                : filteredList;
+                                        if (targets.length === 0) {
+                                            toast.error("กรุณาเลือกผู้สมัครอย่างน้อย 1 คน");
+                                            return;
+                                        }
+                                        const tId = toast.loading(`กำลังส่งออกไฟล์ JSON (${targets.length} คน)...`);
+                                        try {
+                                            const params = new URLSearchParams({
+                                                courseId: itemId,
+                                                courseName: itemName,
+                                                mode: itemType,
+                                            });
+                                            if (selectedIds.size > 0) {
+                                                const ids = targets.map((a) => a.userId).filter(Boolean);
+                                                if (ids.length > 0) {
+                                                    params.set("userIds", ids.join(","));
+                                                }
+                                            }
+                                            const res = await fetch(`/api/admin/export-json?${params.toString()}`);
+                                            if (!res.ok) {
+                                                const err = await res.json().catch(() => ({}));
+                                                throw new Error(err.error || "ส่งออก JSON ไม่สำเร็จ");
+                                            }
+                                            const blob = await res.blob();
+                                            const disp = res.headers.get("Content-Disposition") || "";
+                                            const utf8Match = disp.match(/filename\*=UTF-8''([^;]+)/i);
+                                            const plainMatch = disp.match(/filename="?([^";]+)"?/i);
+                                            const fallbackName = `${itemName.replace(/[^ก-๙a-zA-Z0-9_ ]/g, "").trim().replace(/ /g, "_") || "DSD_Export"}.json`;
+                                            const filename = utf8Match
+                                                ? decodeURIComponent(utf8Match[1])
+                                                : plainMatch
+                                                    ? plainMatch[1]
+                                                    : fallbackName;
+                                            const url = URL.createObjectURL(blob);
+                                            const a = document.createElement("a");
+                                            a.href = url;
+                                            a.download = filename;
+                                            document.body.appendChild(a);
+                                            a.click();
+                                            document.body.removeChild(a);
+                                            setTimeout(() => URL.revokeObjectURL(url), 60000);
+                                            toast.success(`ส่งออก ${filename} (${targets.length} คน) สำเร็จ!`, { id: tId });
+                                        } catch (err: unknown) {
+                                            toast.error(err instanceof Error ? err.message : "ส่งออก JSON ไม่สำเร็จ", { id: tId });
+                                        }
+                                    }}
+                                    className="px-3.5 py-2 bg-amber-600 hover:bg-amber-700 text-white rounded-xl text-xs font-bold transition-all shadow-sm flex items-center gap-1.5"
+                                    title="ส่งออกข้อมูลผู้สมัครมาตรฐาน DSD 50 ฟิลด์ เป็นไฟล์ JSON"
+                                >
+                                    <i className="fa-solid fa-file-code"></i>
+                                    {selectedIds.size > 0 ? `ส่งออก JSON (${selectedIds.size})` : "ส่งออก JSON"}
+                                </button>
+                            )}
                             <button
                                 onClick={handlePrint}
                                 className="px-3.5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold transition-all shadow-sm flex items-center gap-1.5"
@@ -202,6 +352,39 @@ export default function ApplicantListModal({
                             </button>
                         </div>
                     </div>
+
+                    {/* PDF Training Options Bar (Only for training) */}
+                    {itemType === "training" && (
+                        <div className="px-4 py-2.5 bg-indigo-50/70 border-b border-indigo-100 flex flex-wrap items-center gap-3 text-xs print:hidden">
+                            <span className="font-bold text-indigo-800 flex items-center gap-1.5">
+                                <i className="fa-solid fa-sliders"></i>
+                                ตั้งค่าใบสมัคร PDF:
+                            </span>
+                            <div className="flex items-center gap-1.5">
+                                <label className="text-slate-600 font-semibold">ประเภทการฝึก:</label>
+                                <select
+                                    value={trainingType}
+                                    onChange={(e) => setTrainingType(e.target.value as "1" | "2" | "3")}
+                                    className="px-2.5 py-1 rounded-lg border border-indigo-200 bg-white text-slate-800 font-semibold text-xs focus:outline-none"
+                                >
+                                    <option value="1">ฝึกเตรียมเข้าทำงาน</option>
+                                    <option value="2">ฝึกยกระดับฝีมือ</option>
+                                    <option value="3">ฝึกอาชีพเสริม</option>
+                                </select>
+                            </div>
+                            <div className="flex items-center gap-1.5">
+                                <label className="text-slate-600 font-semibold">จำนวนชั่วโมงฝึก:</label>
+                                <input
+                                    type="number"
+                                    min={1}
+                                    value={trainingHours}
+                                    onChange={(e) => setTrainingHours(e.target.value)}
+                                    className="w-20 px-2.5 py-1 rounded-lg border border-indigo-200 bg-white text-slate-800 font-mono font-bold text-xs focus:outline-none"
+                                />
+                                <span className="text-slate-500">ชม.</span>
+                            </div>
+                        </div>
+                    )}
 
                     {/* Table List */}
                     <div className="flex-1 overflow-y-auto p-4 sm:p-6 print:p-0 print:overflow-visible">
@@ -229,13 +412,35 @@ export default function ApplicantListModal({
                         ) : filteredList.length === 0 ? (
                             <div className="py-12 text-center text-slate-400 print:py-4">
                                 <i className="fa-solid fa-users-slash text-3xl mb-2 opacity-30 print:hidden"></i>
-                                <p className="text-xs font-semibold">ยังไม่มีผู้สมัครในรายการนี้</p>
+                                <p className="text-xs font-semibold mb-4">ยังไม่มีผู้สมัครในรายการนี้</p>
+                                <Link
+                                    href={walkInHref}
+                                    onClick={onClose}
+                                    className="inline-flex items-center gap-1.5 px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold transition-all shadow-sm print:hidden"
+                                >
+                                    <i className="fa-solid fa-user-plus"></i> สมัครเพิ่มในรายการนี้
+                                </Link>
                             </div>
                         ) : (
                             <div className="overflow-x-auto print:overflow-visible">
                                 <table className="w-full text-left text-xs border-collapse print:border print:border-slate-800">
                                     <thead>
                                         <tr className="border-b border-slate-200 bg-slate-50/80 text-slate-700 font-bold print:bg-slate-100 print:text-black print:border-slate-800">
+                                            <th className="py-3 px-3 w-10 text-center print:hidden">
+                                                <input
+                                                    type="checkbox"
+                                                    checked={filteredList.length > 0 && filteredList.every((a) => selectedIds.has(a.id))}
+                                                    onChange={(e) => {
+                                                        if (e.target.checked) {
+                                                            setSelectedIds(new Set(filteredList.map((a) => a.id)));
+                                                        } else {
+                                                            setSelectedIds(new Set());
+                                                        }
+                                                    }}
+                                                    className="checkbox checkbox-xs checkbox-primary"
+                                                    title="เลือกทั้งหมด"
+                                                />
+                                            </th>
                                             <th className="py-3 px-3 w-12 text-center print:border print:border-slate-400">ลำดับ</th>
                                             <th className="py-3 px-3 print:border print:border-slate-400">ชื่อ-นามสกุล</th>
                                             <th className="py-3 px-3 print:border print:border-slate-400">เบอร์โทรศัพท์</th>
@@ -251,6 +456,21 @@ export default function ApplicantListModal({
 
                                             return (
                                                 <tr key={item.id} className="hover:bg-slate-50/60 transition-colors print:hover:bg-transparent">
+                                                    <td className="py-3 px-3 text-center print:hidden">
+                                                        <input
+                                                            type="checkbox"
+                                                            checked={selectedIds.has(item.id)}
+                                                            onChange={(e) => {
+                                                                setSelectedIds((prev) => {
+                                                                    const next = new Set(prev);
+                                                                    if (e.target.checked) next.add(item.id);
+                                                                    else next.delete(item.id);
+                                                                    return next;
+                                                                });
+                                                            }}
+                                                            className="checkbox checkbox-xs checkbox-primary"
+                                                        />
+                                                    </td>
                                                     <td className="py-3 px-3 text-center font-bold text-slate-400 print:text-black print:border print:border-slate-400">{idx + 1}</td>
                                                     <td className="py-3 px-3 font-bold text-slate-800 print:text-black print:border print:border-slate-400">{item.memberName}</td>
                                                     <td className="py-3 px-3 font-mono print:border print:border-slate-400">{item.memberPhone}</td>

@@ -2,16 +2,22 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { pushMessage } from "@/lib/services/line-service";
 import { getBangkokDayRange } from "@/lib/date-utils";
+import { checkSuperAdminAuth } from "@/lib/auth-guard";
 
-// Security: Vercel / Cloud Provider sends an Authorization header with the CRON_SECRET
+// Security: Fail-closed — require valid CRON_SECRET Bearer token OR logged-in Super Admin session
 export async function GET(req: Request) {
     try {
         const authHeader = req.headers.get("authorization");
-        if (
+        const hasValidCronSecret = Boolean(
             process.env.CRON_SECRET &&
-            authHeader !== `Bearer ${process.env.CRON_SECRET}`
-        ) {
-            return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+            authHeader === `Bearer ${process.env.CRON_SECRET}`
+        );
+
+        if (!hasValidCronSecret) {
+            const { errorResponse } = await checkSuperAdminAuth();
+            if (errorResponse) {
+                return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+            }
         }
 
         const { startOfDay: now } = getBangkokDayRange();
@@ -107,6 +113,23 @@ async function checkNotificationSent(userId: string, queueId: string, type: stri
 
 // Helper to create in-app notification and push LINE Flex Card
 async function sendReminder(booking: any, type: string, title: string, textMessage: string) {
+    let locationName = "สถาบันพัฒนาฝีมือแรงงาน 24 ยะลา";
+    try {
+        if (booking.bookingType === "test") {
+            const branch = await prisma.masterBranch.findUnique({
+                where: { id: booking.itemId },
+                select: { LocationName: true },
+            });
+            if (branch?.LocationName) locationName = branch.LocationName;
+        } else {
+            const course = await prisma.masterCourse.findUnique({
+                where: { id: booking.itemId },
+                select: { LocationName: true },
+            });
+            if (course?.LocationName) locationName = course.LocationName;
+        }
+    } catch {}
+
     // 1. In-App Notification
     await prisma.notification.create({
         data: {
@@ -114,11 +137,17 @@ async function sendReminder(booking: any, type: string, title: string, textMessa
             title: title,
             message: textMessage,
             type: type,
-            metadata: JSON.stringify({ queueId: booking.id })
+            metadata: JSON.stringify({
+                queueId: booking.id,
+                bookingType: booking.bookingType,
+                itemName: booking.itemName,
+                appointedDate: booking.appointedDate,
+                location: locationName,
+            })
         }
     });
 
-    // 2. LINE Push Flex Card
+    // 2. LINE Push Flex Card using matching reminder template
     const lineUserId = booking.user?.lineUserId;
     if (lineUserId) {
         try {
@@ -128,10 +157,10 @@ async function sendReminder(booking: any, type: string, title: string, textMessa
                 })
                 : "ตามนัดหมาย";
 
-            await pushMessage(lineUserId, "appointment", {
+            await pushMessage(lineUserId, type, {
                 itemName: booking.itemName,
                 appointedDate: formattedDate,
-                location: "สถาบันพัฒนาฝีมือแรงงาน 24 ยะลา",
+                location: locationName,
                 message: textMessage
             });
         } catch (e) {

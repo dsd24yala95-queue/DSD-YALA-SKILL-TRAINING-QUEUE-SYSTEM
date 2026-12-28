@@ -138,7 +138,7 @@ export default function AdminLineOAPage() {
         try {
             const res = await fetch("/api/admin/line-oa/chat");
             if (!res.ok) return;
-            const data = await res.json();
+            const data = (await res.json()) as any;
             setChatSessions(data.sessions || []);
             if (data.sessions && data.sessions.length > 0 && !selectedSessionId) {
                 setSelectedSessionId(data.sessions[0].id);
@@ -178,6 +178,17 @@ export default function AdminLineOAPage() {
         fallbackMessage: "ระบบจองคิว DSD Yala ยินดีต้อนรับ\n\nเพื่อรับการแจ้งเตือนคิว กรุณาพิมพ์เบอร์โทรศัพท์ 10 หลักของคุณที่ลงทะเบียนไว้ในระบบ เพื่อเชื่อมต่อบัญชีครับ",
     });
     const [savingSettings, setSavingSettings] = useState(false);
+    const [maskPhone, setMaskPhone] = useState(true);
+
+    const formatPhone = (phone: string) => {
+        if (!maskPhone || phone.length < 7) return phone;
+        return `${phone.slice(0, 3)}-xxx-${phone.slice(-4)}`;
+    };
+
+    const formatLineId = (id: string) => {
+        if (id.length <= 14) return id;
+        return `${id.slice(0, 6)}...${id.slice(-5)}`;
+    };
 
     // ===== Fetch Data =====
     const fetchDashboard = useCallback(async () => {
@@ -185,7 +196,7 @@ export default function AdminLineOAPage() {
         try {
             const res = await fetch("/api/admin/line-oa");
             if (!res.ok) throw new Error("Failed to load LINE OA data");
-            const data = await res.json();
+            const data = (await res.json()) as any;
             setStats(data.stats || { totalMembers: 0, linkedMembers: 0, unlinkedMembers: 0, linkRate: 0 });
             if (data.quotaInfo) {
                 setQuota(data.quotaInfo);
@@ -255,7 +266,7 @@ export default function AdminLineOAPage() {
                     title: broadcastTitle,
                 }),
             });
-            const data = await res.json();
+            const data = (await res.json()) as any;
             if (!res.ok) throw new Error(data.error || "Broadcast failed");
             setBroadcastResult({ sent: data.sent || 0, failed: data.failed || 0, details: data.details || [] });
             toast.success(`ส่ง Broadcast สำเร็จ! (${data.sent} คน)`, { id: toastId });
@@ -332,35 +343,34 @@ export default function AdminLineOAPage() {
 
     return (
         <div className="min-h-screen p-4 sm:p-6 lg:p-8">
-            {/* Header */}
-            <div className="mb-6">
-                <div className="flex items-center gap-3 mb-1">
-                    <div className="w-10 h-10 rounded-2xl bg-[#06C755] flex items-center justify-center shadow-lg shadow-green-500/30">
-                        <i className="fa-brands fa-line text-white text-xl"></i>
-                    </div>
-                    <div>
-                        <h1 className="text-xl font-black text-slate-800">ระบบจัดการ LINE OA</h1>
-                        <p className="text-xs text-slate-500">สถาบันพัฒนาฝีมือแรงงาน 24 ยะลา — LINE Official Account Management</p>
-                    </div>
-                </div>
-            </div>
-
             {/* Tab Navigation */}
-            <div className="flex gap-1.5 mb-6 p-1.5 bg-slate-100 rounded-2xl overflow-x-auto">
-                {TABS.map((tab) => (
-                    <button
-                        key={tab.id}
-                        onClick={() => setActiveTab(tab.id)}
-                        className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold whitespace-nowrap transition-all ${
-                            activeTab === tab.id
-                                ? "bg-white text-[#06C755] shadow-md shadow-green-500/10"
-                                : "text-slate-500 hover:text-slate-700 hover:bg-white/50"
-                        }`}
-                    >
-                        <i className={`fa-solid ${tab.icon}`}></i>
-                        {tab.label}
-                    </button>
-                ))}
+            <div className="flex items-center justify-between gap-3 mb-6">
+                <div className="flex gap-1.5 p-1.5 bg-white/90 border border-slate-200/80 rounded-2xl overflow-x-auto shadow-xs flex-1">
+                    {TABS.map((tab) => (
+                        <button
+                            key={tab.id}
+                            onClick={() => setActiveTab(tab.id)}
+                            className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold whitespace-nowrap transition-all ${
+                                activeTab === tab.id
+                                    ? "bg-[#ECFDF5] text-[#059669] border border-[#06C755]/30 shadow-xs"
+                                    : "text-slate-600 hover:text-slate-900 hover:bg-slate-50"
+                            }`}
+                        >
+                            <i className={`fa-solid ${tab.icon}`}></i>
+                            {tab.label}
+                        </button>
+                    ))}
+                </div>
+                <button
+                    type="button"
+                    onClick={fetchDashboard}
+                    disabled={loading}
+                    title="รีเฟรชข้อมูล"
+                    className="hidden sm:inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-white border border-slate-200 hover:border-[#155EEF]/40 text-xs font-semibold text-slate-600 hover:text-[#155EEF] shadow-xs transition-all shrink-0"
+                >
+                    <i className={`fa-solid fa-rotate-right ${loading ? "animate-spin" : ""}`}></i>
+                    <span>รีเฟรช</span>
+                </button>
             </div>
 
             {loading ? (
@@ -372,20 +382,25 @@ export default function AdminLineOAPage() {
                     {/* ===== TAB 1: Dashboard ===== */}
                     {activeTab === "dashboard" && (
                         <motion.div key="dashboard" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }}>
-                            {/* Stat Cards (Interactive Filter) */}
+                            {/* Stat Cards (Interactive Filter - Soft-Tinted Royal Navy & Gold Harmony) */}
                             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
                                 <button
                                     type="button"
                                     onClick={() => setMemberFilter("all")}
                                     className={`text-left rounded-2xl border p-5 transition-all cursor-pointer ${
                                         memberFilter === "all"
-                                            ? "bg-slate-900 text-white border-slate-900 shadow-lg ring-2 ring-slate-400"
-                                            : "bg-white/80 backdrop-blur-xl border-slate-200/60 hover:bg-slate-50 shadow-sm"
+                                            ? "bg-[#EEF4FF] text-[#071B3A] border-[#155EEF] shadow-sm ring-2 ring-[#155EEF]/20"
+                                            : "bg-white border-slate-200/80 hover:bg-slate-50 text-[#172B4D] shadow-xs"
                                     }`}
                                 >
-                                    <div className={`text-xs font-bold mb-1 ${memberFilter === "all" ? "text-slate-300" : "text-slate-500"}`}>👥 สมาชิกทั้งหมด</div>
-                                    <div className="text-3xl font-black">{stats.totalMembers.toLocaleString()}</div>
-                                    <div className="text-[10px] mt-2 font-medium opacity-80">คลิกเพื่อดูรายชื่อทั้งหมด ➔</div>
+                                    <div className="flex items-center justify-between mb-1.5">
+                                        <span className="text-xs font-bold text-[#155EEF]">สมาชิกทั้งหมด</span>
+                                        <span className="w-7 h-7 rounded-lg bg-[#155EEF]/10 text-[#155EEF] flex items-center justify-center text-xs">
+                                            <i className="fa-solid fa-users"></i>
+                                        </span>
+                                    </div>
+                                    <div className="text-3xl font-black text-[#071B3A]">{stats.totalMembers.toLocaleString()}</div>
+                                    <div className="text-[11px] mt-2 font-medium text-slate-500">คลิกเพื่อดูรายชื่อทั้งหมด →</div>
                                 </button>
 
                                 <button
@@ -393,13 +408,18 @@ export default function AdminLineOAPage() {
                                     onClick={() => setMemberFilter("linked")}
                                     className={`text-left rounded-2xl border p-5 transition-all cursor-pointer ${
                                         memberFilter === "linked"
-                                            ? "bg-green-600 text-white border-green-600 shadow-lg ring-2 ring-green-400"
-                                            : "bg-white/80 backdrop-blur-xl border-green-200/60 hover:bg-green-50/50 shadow-sm"
+                                            ? "bg-[#ECFDF5] text-emerald-950 border-[#06C755] shadow-sm ring-2 ring-[#06C755]/20"
+                                            : "bg-white border-emerald-200/70 hover:bg-emerald-50/40 shadow-xs"
                                     }`}
                                 >
-                                    <div className={`text-xs font-bold mb-1 ${memberFilter === "linked" ? "text-green-100" : "text-green-600"}`}>✅ ผูก LINE แล้ว</div>
-                                    <div className={`text-3xl font-black ${memberFilter === "linked" ? "text-white" : "text-green-700"}`}>{stats.linkedMembers.toLocaleString()}</div>
-                                    <div className="text-[10px] mt-2 font-medium opacity-80">คลิกเพื่อดูรายชื่อผู้ผูก LINE ➔</div>
+                                    <div className="flex items-center justify-between mb-1.5">
+                                        <span className="text-xs font-bold text-emerald-700">ผูก LINE แล้ว</span>
+                                        <span className="w-7 h-7 rounded-lg bg-emerald-500/10 text-emerald-600 flex items-center justify-center text-xs">
+                                            <i className="fa-solid fa-link"></i>
+                                        </span>
+                                    </div>
+                                    <div className="text-3xl font-black text-emerald-700">{stats.linkedMembers.toLocaleString()}</div>
+                                    <div className="text-[11px] mt-2 font-medium text-emerald-700/75">คลิกเพื่อดูรายชื่อผู้ผูก LINE →</div>
                                 </button>
 
                                 <button
@@ -407,16 +427,21 @@ export default function AdminLineOAPage() {
                                     onClick={() => setMemberFilter("unlinked")}
                                     className={`text-left rounded-2xl border p-5 transition-all cursor-pointer ${
                                         memberFilter === "unlinked"
-                                            ? "bg-amber-500 text-white border-amber-500 shadow-lg ring-2 ring-amber-300"
-                                            : "bg-white/80 backdrop-blur-xl border-amber-200/60 hover:bg-amber-50/50 shadow-sm"
+                                            ? "bg-amber-50 text-amber-950 border-amber-500 shadow-sm ring-2 ring-amber-400/25"
+                                            : "bg-white border-amber-200/70 hover:bg-amber-50/40 shadow-xs"
                                     }`}
                                 >
-                                    <div className={`text-xs font-bold mb-1 ${memberFilter === "unlinked" ? "text-amber-100" : "text-amber-600"}`}>⏳ ยังไม่ผูก LINE</div>
-                                    <div className={`text-3xl font-black ${memberFilter === "unlinked" ? "text-white" : "text-amber-700"}`}>{stats.unlinkedMembers.toLocaleString()}</div>
-                                    <div className="text-[10px] mt-2 font-medium opacity-80">คลิกเพื่อดูรายชื่อที่ยังไม่ผูก ➔</div>
+                                    <div className="flex items-center justify-between mb-1.5">
+                                        <span className="text-xs font-bold text-amber-700">ยังไม่ผูก LINE</span>
+                                        <span className="w-7 h-7 rounded-lg bg-amber-500/10 text-amber-600 flex items-center justify-center text-xs">
+                                            <i className="fa-solid fa-clock"></i>
+                                        </span>
+                                    </div>
+                                    <div className="text-3xl font-black text-amber-600">{stats.unlinkedMembers.toLocaleString()}</div>
+                                    <div className="text-[11px] mt-2 font-medium text-amber-700/75">กลุ่มเป้าหมายที่ควรชวนผูก →</div>
                                 </button>
 
-                                <div className="bg-white/80 backdrop-blur-xl rounded-2xl border border-slate-200/60 p-5 shadow-sm">
+                                <div className="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-xs flex items-center justify-center">
                                     <DonutChart linked={stats.linkedMembers} total={stats.totalMembers} />
                                 </div>
                             </div>
@@ -441,12 +466,21 @@ export default function AdminLineOAPage() {
 
                                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                                     {/* Webhook URL */}
-                                    <div>
-                                        <label className="text-[10px] font-bold text-green-800 block mb-1">Webhook URL สำหรับ LINE Developers</label>
+                                    <div className="min-w-0">
+                                        <label className="text-[11px] font-bold text-green-800 block mb-1">Webhook URL สำหรับ LINE Developers</label>
                                         <div className="flex gap-2">
-                                            <input readOnly value={webhookUrl} className="flex-1 px-3 py-2 rounded-xl bg-white border border-green-200 text-xs text-slate-700 font-mono" />
-                                            <button onClick={() => { navigator.clipboard.writeText(webhookUrl); toast.success("คัดลอก Webhook URL แล้ว!"); }}
-                                                className="px-3 py-2 rounded-xl bg-[#06C755] text-white text-xs font-bold hover:bg-green-600 transition-all">
+                                            <input
+                                                readOnly
+                                                value={webhookUrl}
+                                                title={webhookUrl}
+                                                className="min-w-0 flex-1 px-3 py-2 rounded-xl bg-white border border-green-200 text-xs text-slate-700 font-mono truncate focus:outline-none focus:ring-2 focus:ring-[#06C755]/25"
+                                            />
+                                            <button
+                                                type="button"
+                                                onClick={() => { navigator.clipboard.writeText(webhookUrl); toast.success("คัดลอก Webhook URL แล้ว!"); }}
+                                                title="คัดลอก Webhook URL"
+                                                className="px-3 py-2 rounded-xl bg-[#06C755] text-white text-xs font-bold hover:bg-green-600 transition-all shrink-0"
+                                            >
                                                 <i className="fa-solid fa-copy"></i>
                                             </button>
                                         </div>
@@ -511,12 +545,25 @@ export default function AdminLineOAPage() {
                                         </p>
                                     </div>
 
-                                    <div className="flex items-center gap-2 w-full sm:w-auto">
+                                    <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
                                         <div className="flex bg-slate-100 p-1 rounded-xl text-xs font-bold">
                                             <button onClick={() => setMemberFilter("all")} className={`px-2.5 py-1 rounded-lg transition-all ${memberFilter === "all" ? "bg-white text-slate-800 shadow-sm" : "text-slate-500"}`}>ทั้งหมด</button>
                                             <button onClick={() => setMemberFilter("linked")} className={`px-2.5 py-1 rounded-lg transition-all ${memberFilter === "linked" ? "bg-[#06C755] text-white shadow-sm" : "text-slate-500"}`}>ผูก LINE แล้ว ({stats.linkedMembers})</button>
                                             <button onClick={() => setMemberFilter("unlinked")} className={`px-2.5 py-1 rounded-lg transition-all ${memberFilter === "unlinked" ? "bg-amber-500 text-white shadow-sm" : "text-slate-500"}`}>ยังไม่ผูก ({stats.unlinkedMembers})</button>
                                         </div>
+                                        <button
+                                            type="button"
+                                            onClick={() => setMaskPhone((v) => !v)}
+                                            title={maskPhone ? "แสดงเบอร์โทรเต็ม" : "ซ่อนเบอร์โทร (PDPA)"}
+                                            className={`px-2.5 py-1.5 rounded-xl border text-xs font-semibold transition-all flex items-center gap-1.5 ${
+                                                maskPhone
+                                                    ? "bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100"
+                                                    : "bg-amber-50 border-amber-200 text-amber-800"
+                                            }`}
+                                        >
+                                            <i className={`fa-solid ${maskPhone ? "fa-eye-slash" : "fa-eye"}`}></i>
+                                            <span className="hidden md:inline">{maskPhone ? "ซ่อนเบอร์" : "แสดงเต็ม"}</span>
+                                        </button>
                                         <input
                                             type="text" placeholder="🔍 ค้นหาชื่อ / เบอร์โทร..."
                                             value={searchLinked} onChange={(e) => setSearchLinked(e.target.value)}
@@ -547,7 +594,7 @@ export default function AdminLineOAPage() {
                                                     <tr key={u.id} className="border-t border-slate-100 hover:bg-slate-50 transition-colors">
                                                         <td className="py-3 px-3 text-slate-400">{i + 1}</td>
                                                         <td className="py-3 px-3 font-bold text-slate-800">{u.fullName || "-"}</td>
-                                                        <td className="py-3 px-3 text-slate-600">{u.phoneNumber}</td>
+                                                        <td className="py-3 px-3 text-slate-600 font-mono">{formatPhone(u.phoneNumber)}</td>
                                                         <td className="py-3 px-3">
                                                             {isLinked ? (
                                                                 <span className="px-2.5 py-1 rounded-full bg-green-100 text-green-700 text-[10px] font-bold">
@@ -559,8 +606,22 @@ export default function AdminLineOAPage() {
                                                                 </span>
                                                             )}
                                                         </td>
-                                                        <td className="py-3 px-3 text-slate-500 font-mono text-[10px]">
-                                                            {u.lineUserId || <span className="text-slate-300 font-sans italic">ยังไม่มีข้อมูล</span>}
+                                                        <td className="py-3 px-3 text-slate-500 font-mono text-[11px]">
+                                                            {u.lineUserId ? (
+                                                                <span className="inline-flex items-center gap-1.5">
+                                                                    <span title={u.lineUserId}>{formatLineId(u.lineUserId)}</span>
+                                                                    <button
+                                                                        type="button"
+                                                                        onClick={() => { navigator.clipboard.writeText(u.lineUserId!); toast.success("คัดลอก LINE User ID แล้ว"); }}
+                                                                        title="คัดลอก LINE User ID"
+                                                                        className="text-slate-400 hover:text-slate-700 transition-colors"
+                                                                    >
+                                                                        <i className="fa-regular fa-copy text-[11px]"></i>
+                                                                    </button>
+                                                                </span>
+                                                            ) : (
+                                                                <span className="text-slate-300 font-sans italic">ยังไม่มีข้อมูล</span>
+                                                            )}
                                                         </td>
                                                         <td className="py-3 px-3 text-slate-500">{new Date(u.createdAt).toLocaleDateString("th-TH", { day: "numeric", month: "short", year: "2-digit" })}</td>
                                                         <td className="py-3 px-3 text-right">

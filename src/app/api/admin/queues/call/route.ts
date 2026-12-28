@@ -1,7 +1,9 @@
+export const dynamic = "force-dynamic";
+
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { checkStaffAuth } from "@/lib/auth-guard";
-import { getBangkokDayRange } from "@/lib/date-utils";
+import { pushMessage } from "@/lib/services/line-service";
 
 // POST /api/admin/queues/call — Admin calls a member's queue
 export async function POST(req: Request) {
@@ -16,258 +18,139 @@ export async function POST(req: Request) {
             return NextResponse.json({ error: "Missing or invalid queueId or userId" }, { status: 400 });
         }
 
+        const targetBooking = await prisma.queueBooking.findUnique({
+            where: { id: queueId },
+            select: { id: true, itemId: true, itemName: true, bookingType: true, queueNumber: true },
+        });
+        if (!targetBooking) {
+            return NextResponse.json({ error: "ไม่พบข้อมูลคิวในระบบ" }, { status: 404 });
+        }
+        if (targetBooking.bookingType !== "test") {
+            const trainingToggle = await prisma.systemSetting.findUnique({
+                where: { key: "enableTrainingQueueCall" },
+                select: { value: true },
+            });
+            if (trainingToggle?.value !== "true") {
+                return NextResponse.json(
+                    { error: "ระบบเรียกคิวใช้เฉพาะการทดสอบมาตรฐาน (กรุณาเปิดสวิตช์ 'เรียกคิวฝึกอบรม' หากต้องการใช้งาน)" },
+                    { status: 400 }
+                );
+            }
+        }
+
+        const resolvedQueueNumber =
+            typeof queueNumber === "number" ? queueNumber : targetBooking.queueNumber;
+        const resolvedItemName = itemName || targetBooking.itemName;
+
         // Check if there's already an unread queue_call notification for this queue
         const existing = await prisma.notification.findFirst({
             where: {
                 userId,
                 type: "queue_call",
                 read: false,
-                metadata: { contains: queueId }
-            }
+                metadata: { contains: queueId },
+            },
         });
 
         let callCount = 1;
         let finalNotification;
+        const metaPayload = (count: number) =>
+            JSON.stringify({
+                queueId,
+                queueNumber: resolvedQueueNumber,
+                itemName: resolvedItemName,
+                bookingType: targetBooking.bookingType,
+                callCount: count,
+                calledAt: new Date().toISOString(),
+            });
 
         if (existing) {
-            // Parse existing metadata to increment callCount
             try {
                 const meta = JSON.parse(existing.metadata || "{}");
                 callCount = (meta.callCount || 1) + 1;
-            } catch (e) {}
+            } catch {}
 
-            // Update existing notification: bump callCount + reset createdAt to "now"
             finalNotification = await prisma.notification.update({
                 where: { id: existing.id },
                 data: {
                     read: false,
-                    metadata: JSON.stringify({
-                        queueId,
-                        queueNumber,
-                        itemName,
-                        callCount,
-                        calledAt: new Date().toISOString()
-                    })
-                }
+                    createdAt: new Date(),
+                    metadata: metaPayload(callCount),
+                },
             });
         } else {
-            // Create a new queue_call notification
             finalNotification = await prisma.notification.create({
                 data: {
                     userId,
                     title: "ถึงคิวของท่านแล้ว!",
-                    message: `กรุณาไปติดต่อเจ้าหน้าที่ที่จุดให้บริการ`,
+                    message: `คิวที่ #${resolvedQueueNumber} (${resolvedItemName}) กรุณาติดต่อเจ้าหน้าที่ที่จุดให้บริการ`,
                     type: "queue_call",
                     read: false,
-                    metadata: JSON.stringify({
-                        queueId,
-                        queueNumber,
-                        itemName,
-                        callCount: 1,
-                        calledAt: new Date().toISOString()
-                    })
-                }
+                    metadata: metaPayload(1),
+                },
             });
         }
 
-        // Fetch User to check lineUserId
+        // Send unified LINE Flex Card
         const user = await prisma.user.findUnique({
             where: { id: userId },
-            select: { lineUserId: true, fullName: true }
+            select: { lineUserId: true, fullName: true },
         });
-
-        // Send LINE Flex Message
-        if (user?.lineUserId && process.env.LINE_CHANNEL_ACCESS_TOKEN) {
-            try {
-                const url = "https://api.line.me/v2/bot/message/push";
-                const headers = {
-                    "Content-Type": "application/json",
-                    "Authorization": `Bearer ${process.env.LINE_CHANNEL_ACCESS_TOKEN}`
-                };
-                
-                // Blue Card Design Flex Message
-                const flexMessage = {
-                    type: "flex",
-                    altText: `ถึงคิวของคุณแล้ว: คิวที่ ${queueNumber}`,
-                    contents: {
-                        type: "bubble",
-                        header: {
-                            type: "box",
-                            layout: "vertical",
-                            backgroundColor: "#2563EB", // Blue-600
-                            contents: [
-                                {
-                                    type: "text",
-                                    text: "ถึงคิวของคุณแล้ว!",
-                                    color: "#FFFFFF",
-                                    weight: "bold",
-                                    size: "xl",
-                                    align: "center"
-                                }
-                            ]
-                        },
-                        body: {
-                            type: "box",
-                            layout: "vertical",
-                            spacing: "md",
-                            contents: [
-                                {
-                                    type: "text",
-                                    text: `คิวหมายเลข: ${queueNumber}`,
-                                    weight: "bold",
-                                    size: "xxl",
-                                    color: "#1E3A8A",
-                                    align: "center"
-                                },
-                                {
-                                    type: "text",
-                                    text: `คุณ ${user.fullName || "ผู้เข้ารับบริการ"}`,
-                                    size: "md",
-                                    color: "#475569",
-                                    align: "center"
-                                },
-                                {
-                                    type: "text",
-                                    text: `รายการ: ${itemName || "-"}`,
-                                    size: "sm",
-                                    color: "#64748B",
-                                    wrap: true,
-                                    align: "center"
-                                }
-                            ]
-                        },
-                        footer: {
-                            type: "box",
-                            layout: "vertical",
-                            contents: [
-                                {
-                                    type: "button",
-                                    style: "primary",
-                                    color: "#2563EB",
-                                    action: {
-                                        type: "uri",
-                                        label: "เปิดระบบ",
-                                        uri: process.env.NEXT_PUBLIC_SITE_URL || "https://dsd-yala.vercel.app/"
-                                    }
-                                }
-                            ]
-                        }
-                    }
-                };
-
-                const bodyPayload = {
-                    to: user.lineUserId,
-                    messages: [flexMessage]
-                };
-
-                await fetch(url, { method: "POST", headers, body: JSON.stringify(bodyPayload) });
-            } catch (e) {
-                console.error("Failed to send LINE Flex message", e);
-            }
+        if (user?.lineUserId) {
+            await pushMessage(user.lineUserId, "queue_call", {
+                queueNumber: resolvedQueueNumber,
+                itemName: resolvedItemName,
+                callCount,
+            }).catch((e) => console.error("Failed to send queue_call LINE Flex:", e));
         }
 
-        // --- NEW: Near Queue Warning ---
-        // Find the current booking to get its itemId
-        const currentBooking = await prisma.queueBooking.findUnique({
-            where: { id: queueId }
+        // --- Near Queue Warning (+5 checked-in queues ahead, no bookingDate restriction) ---
+        const nearQueueNumber = resolvedQueueNumber + 5;
+        const nearBooking = await prisma.queueBooking.findFirst({
+            where: {
+                itemId: targetBooking.itemId,
+                bookingType: targetBooking.bookingType,
+                queueNumber: nearQueueNumber,
+                status: "checked_in",
+            },
+            include: {
+                user: { select: { id: true, lineUserId: true } },
+            },
         });
 
-        if (currentBooking) {
-            const { startOfDay, endOfDay } = getBangkokDayRange();
-
-            const nearQueueNumber = queueNumber + 5;
-            
-            const nearBooking = await prisma.queueBooking.findFirst({
+        if (nearBooking) {
+            const alreadyWarned = await prisma.notification.findFirst({
                 where: {
-                    itemId: currentBooking.itemId,
-                    bookingDate: { gte: startOfDay, lt: endOfDay },
-                    queueNumber: nearQueueNumber,
-                    status: { in: ["pending", "approved", "checked_in"] }
+                    userId: nearBooking.userId,
+                    type: "near_queue",
+                    metadata: { contains: nearBooking.id },
                 },
-                include: { user: true }
             });
 
-            if (nearBooking?.user?.lineUserId && process.env.LINE_CHANNEL_ACCESS_TOKEN) {
-                try {
-                    const url = "https://api.line.me/v2/bot/message/push";
-                    const headers = {
-                        "Content-Type": "application/json",
-                        "Authorization": `Bearer ${process.env.LINE_CHANNEL_ACCESS_TOKEN}`
-                    };
-                    
-                    const nearFlexMessage = {
-                        type: "flex",
-                        altText: "แจ้งเตือน: ใกล้ถึงคิวของคุณแล้ว!",
-                        contents: {
-                            type: "bubble",
-                            header: {
-                                type: "box",
-                                layout: "vertical",
-                                backgroundColor: "#F59E0B", // Amber-500
-                                contents: [
-                                    {
-                                        type: "text",
-                                        text: "เตรียมตัวให้พร้อม!",
-                                        color: "#FFFFFF",
-                                        weight: "bold",
-                                        size: "xl",
-                                        align: "center"
-                                    }
-                                ]
-                            },
-                            body: {
-                                type: "box",
-                                layout: "vertical",
-                                spacing: "md",
-                                contents: [
-                                    {
-                                        type: "text",
-                                        text: `อีก 5 คิวจะถึงคิวของคุณ`,
-                                        weight: "bold",
-                                        size: "lg",
-                                        color: "#B45309",
-                                        align: "center"
-                                    },
-                                    {
-                                        type: "text",
-                                        text: `คิวของคุณ: ${nearQueueNumber}`,
-                                        size: "xl",
-                                        weight: "bold",
-                                        color: "#1E293B",
-                                        align: "center"
-                                    },
-                                    {
-                                        type: "text",
-                                        text: `รายการ: ${nearBooking.itemName}`,
-                                        size: "sm",
-                                        color: "#64748B",
-                                        wrap: true,
-                                        align: "center"
-                                    },
-                                    {
-                                        type: "text",
-                                        text: `กรุณากลับมายังบริเวณจุดรอรับบริการ`,
-                                        size: "xs",
-                                        color: "#EF4444",
-                                        wrap: true,
-                                        align: "center",
-                                        margin: "lg"
-                                    }
-                                ]
-                            }
-                        }
-                    };
+            if (!alreadyWarned) {
+                await prisma.notification.create({
+                    data: {
+                        userId: nearBooking.userId,
+                        title: "ใกล้ถึงคิวของท่านแล้ว!",
+                        message: `อีกประมาณ 5 คิวจะถึงคิวที่ #${nearQueueNumber} (${nearBooking.itemName}) กรุณากลับมายังจุดรอรับบริการ`,
+                        type: "near_queue",
+                        read: false,
+                        metadata: JSON.stringify({
+                            queueId: nearBooking.id,
+                            queueNumber: nearQueueNumber,
+                            itemName: nearBooking.itemName,
+                            bookingType: nearBooking.bookingType,
+                            queuesAway: 5,
+                        }),
+                    },
+                });
 
-                    await fetch(url, { 
-                        method: "POST", 
-                        headers, 
-                        body: JSON.stringify({
-                            to: nearBooking.user.lineUserId,
-                            messages: [nearFlexMessage]
-                        }) 
-                    });
-                } catch (e) {
-                    console.error("Failed to send Near Queue LINE message", e);
+                if (nearBooking.user?.lineUserId) {
+                    await pushMessage(nearBooking.user.lineUserId, "near_queue", {
+                        queueNumber: nearQueueNumber,
+                        itemName: nearBooking.itemName,
+                        queuesAway: 5,
+                    }).catch((e) => console.error("Failed to send near_queue LINE Flex:", e));
                 }
             }
         }

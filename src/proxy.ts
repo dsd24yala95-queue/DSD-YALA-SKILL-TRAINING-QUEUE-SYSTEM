@@ -11,7 +11,7 @@ function hasStaffRole(userRole?: string | null): boolean {
         .some((r) => STAFF_ROLES.includes(r));
 }
 
-export async function middleware(req: NextRequest) {
+export async function proxy(req: NextRequest) {
     try {
         const token = await getTokenFromRequest(req);
         if (!token) {
@@ -22,7 +22,7 @@ export async function middleware(req: NextRequest) {
         }
         return NextResponse.next();
     } catch (error) {
-        console.error("[Middleware Error]:", error);
+        console.error("[Proxy Error]:", error);
         return NextResponse.redirect(new URL("/login/admin", req.url));
     }
 }

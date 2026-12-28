@@ -6,8 +6,9 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { motion } from "framer-motion";
 import { useAuth } from "@/context/AuthContext";
-import { createQueueBooking, getActiveBranches, MasterBranch } from "@/lib/services/db-service";
+import { getActiveBranches, MasterBranch } from "@/lib/services/db-service";
 import { toast } from "sonner";
+import TestRegistrationModal from "@/components/testing/TestRegistrationModal";
 
 import { formatDateRangeTh } from "@/lib/dateFormatter";
 
@@ -16,7 +17,7 @@ export default function SkillTestingPage() {
     const { user, profile } = useAuth();
     const [branches, setBranches] = useState<MasterBranch[]>([]);
     const [loading, setLoading] = useState(true);
-    const [bookingId, setBookingId] = useState<string | null>(null);
+    const [selectedBranch, setSelectedBranch] = useState<MasterBranch | null>(null);
 
     useEffect(() => {
         async function loadBranches() {
@@ -33,7 +34,7 @@ export default function SkillTestingPage() {
         loadBranches();
     }, []);
 
-    const handleBooking = async (branchId: string, branchName: string) => {
+    const handleOpenBookingModal = (branch: MasterBranch) => {
         if (!user) {
             toast.info("กรุณาเข้าสู่ระบบก่อนดำเนินการจองคิวทดสอบมาตรฐาน");
             const targetUrl = `/testing`;
@@ -48,19 +49,7 @@ export default function SkillTestingPage() {
             return;
         }
 
-        let toastId;
-        try {
-            setBookingId(branchId);
-            toastId = toast.loading(`กำลังส่งคำขอสมัครทดสอบมาตรฐาน "${branchName}"...`);
-            await createQueueBooking(targetUserId, "test", branchId, branchName);
-            toast.success(`สมัครทดสอบมาตรฐาน "${branchName}" สำเร็จแล้ว! กรุณารอการตรวจสอบ`, { id: toastId });
-            router.push("/profile");
-        } catch (error: any) {
-            console.error("Booking error:", error);
-            toast.error(error.message || "เกิดข้อผิดพลาดในการสมัครทดสอบมาตรฐาน", { id: toastId });
-        } finally {
-            setBookingId(null);
-        }
+        setSelectedBranch(branch);
     };
 
     return (
@@ -132,7 +121,6 @@ export default function SkillTestingPage() {
                 ) : (
                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                         {branches.map((branch, index) => {
-                            const isSubmittingThis = bookingId === branch.id;
                             const max = branch.maxQueue || 20;
                             const current = branch.currentQueue || 0;
                             const percent = max > 0 ? Math.min(100, Math.round((current / max) * 100)) : 0;
@@ -238,17 +226,15 @@ export default function SkillTestingPage() {
                                     {/* Action Button */}
                                     <button
                                         type="button"
-                                        disabled={full || isSubmittingThis}
-                                        onClick={() => handleBooking(branch.id, branch.branchName)}
+                                        disabled={full}
+                                        onClick={() => handleOpenBookingModal(branch)}
                                         className={`w-full py-3.5 rounded-2xl font-extrabold text-xs sm:text-sm transition-all duration-300 flex items-center justify-center gap-2 shadow-lg active:scale-95 ${
                                             full
                                                 ? "bg-slate-800 text-slate-500 cursor-not-allowed border border-slate-700"
                                                 : "bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white shadow-blue-500/20 hover:shadow-blue-500/30"
                                         }`}
                                     >
-                                        {isSubmittingThis ? (
-                                            <><span className="loading loading-spinner loading-xs"></span> กำลังส่งคำขอ...</>
-                                        ) : full ? (
+                                        {full ? (
                                             <><i className="fa-solid fa-lock"></i> ที่นั่งเต็มแล้ว</>
                                         ) : (
                                             <><i className="fa-solid fa-paper-plane"></i> จองคิว / สมัครทดสอบมาตรฐาน</>
@@ -260,6 +246,22 @@ export default function SkillTestingPage() {
                     </div>
                 )}
             </div>
+
+            {/* Test Registration Wizard Modal */}
+            <TestRegistrationModal
+                branch={selectedBranch}
+                userId={profile?.uid || profile?.memberId || user?.id || ""}
+                onClose={() => setSelectedBranch(null)}
+                onSuccess={(_created, bookedBranch) => {
+                    setBranches((prev) =>
+                        prev.map((b) =>
+                            b.id === bookedBranch.id ? { ...b, currentQueue: (b.currentQueue || 0) + 1 } : b
+                        )
+                    );
+                    setSelectedBranch(null);
+                    router.push("/profile");
+                }}
+            />
 
             {/* Bottom Wave decoration matching homepage */}
             <div className="relative w-full overflow-hidden leading-none z-10 opacity-30">

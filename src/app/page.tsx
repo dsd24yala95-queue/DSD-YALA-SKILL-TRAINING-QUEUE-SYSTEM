@@ -5,29 +5,35 @@ import Link from "next/link";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { motion } from "framer-motion";
+import { useAuth } from "@/context/AuthContext";
+
+interface LiveQueueStats {
+    count: number;
+    testingCount: number;
+    waitTime: number;
+    updatedAt: string | null;
+}
 
 export default function Home() {
     const router = useRouter();
+    const { user, profile } = useAuth();
+    const isLoggedIn = Boolean(user || profile);
     const [mounted, setMounted] = useState(false);
     const [showLiveQueue, setShowLiveQueue] = useState(true);
-    const [isWidgetMinimized, setIsWidgetMinimized] = useState(false);
+    const [isWidgetMinimized, setIsWidgetMinimized] = useState(true);
 
-    const [queueData, setQueueData] = useState({ count: 0, waitTime: 0 });
+    const [queueData, setQueueData] = useState<LiveQueueStats>({
+        count: 0,
+        testingCount: 0,
+        waitTime: 0,
+        updatedAt: null,
+    });
     const [systemStats, setSystemStats] = useState({ totalBookings: 0, completedTests: 0, activeCourses: 0, totalMembers: 0 });
 
     useEffect(() => {
         setMounted(true);
-        const fetchQueueStats = async () => {
-            try {
-                const res = await fetch("/api/queues/stats");
-                if (res.ok) {
-                    const data = await res.json();
-                    setQueueData(data);
-                }
-            } catch (error) {
-                console.error("Failed to fetch queue stats", error);
-            }
-        };
+        // Start minimized as a compact pill on mobile; expanded on desktop
+        setIsWidgetMinimized(window.innerWidth < 768);
 
         const fetchSystemStats = async () => {
             try {
@@ -41,15 +47,42 @@ export default function Home() {
             }
         };
 
-        fetchQueueStats();
         fetchSystemStats();
-        // Refresh every 30 seconds
-        const interval = setInterval(() => {
-            fetchQueueStats();
-            fetchSystemStats();
-        }, 30000);
+        const interval = setInterval(fetchSystemStats, 30000);
         return () => clearInterval(interval);
     }, []);
+
+    useEffect(() => {
+        if (!isLoggedIn) {
+            setQueueData({ count: 0, testingCount: 0, waitTime: 0, updatedAt: null });
+            return;
+        }
+
+        let cancelled = false;
+        const fetchQueueStats = async () => {
+            try {
+                const res = await fetch(`/api/queues/stats?t=${Date.now()}`, { cache: "no-store" });
+                if (res.ok && !cancelled) {
+                    const data = await res.json();
+                    setQueueData({
+                        count: Number(data?.count) || 0,
+                        testingCount: Number(data?.testingCount) || 0,
+                        waitTime: Number(data?.waitTime) || 0,
+                        updatedAt: typeof data?.updatedAt === "string" ? data.updatedAt : null,
+                    });
+                }
+            } catch (error) {
+                console.error("Failed to fetch queue stats", error);
+            }
+        };
+
+        fetchQueueStats();
+        const interval = setInterval(fetchQueueStats, 30000);
+        return () => {
+            cancelled = true;
+            clearInterval(interval);
+        };
+    }, [isLoggedIn]);
 
     return (
         <div className="min-h-screen bg-white font-sans flex flex-col pb-20 md:pb-0">
@@ -265,82 +298,96 @@ export default function Home() {
                 </div>
             </div>
 
-            {/* --- FLOATING LIVE QUEUE WIDGET (Top Stacking Layer z-[9999]) --- */}
-            {showLiveQueue && (
+            {/* --- FLOATING LIVE QUEUE WIDGET (Logged-in users & active test queue only) --- */}
+            {mounted && isLoggedIn && showLiveQueue && queueData.count > 0 && (
                 isWidgetMinimized ? (
                     <motion.button
-                        initial={{ scale: 0.8, opacity: 0 }}
+                        initial={{ scale: 0.85, opacity: 0 }}
                         animate={{ scale: 1, opacity: 1 }}
                         onClick={() => setIsWidgetMinimized(false)}
-                        className="fixed z-[9999] bottom-20 md:bottom-6 right-4 bg-[#1e293b]/95 backdrop-blur-xl border border-white/20 text-white px-4 py-2.5 rounded-full shadow-2xl flex items-center gap-2.5 group hover:bg-[#0f172a] transition-all"
+                        className="fixed z-40 bottom-20 md:bottom-6 right-3 md:right-6 bg-[#0B1528]/95 backdrop-blur-xl border border-emerald-500/30 text-white px-4 py-2.5 rounded-full shadow-2xl flex items-center gap-2.5 group hover:bg-[#0f172a] transition-all"
                     >
-                        <div className="w-2.5 h-2.5 bg-emerald-500 rounded-full animate-pulse shadow-[0_0_8px_#10b981]"></div>
-                        <span className="text-xs font-bold text-emerald-400 tracking-wider">LIVE QUEUE ({queueData.count} คิว)</span>
-                        <i className="fa-solid fa-chevron-up text-xs text-slate-400 group-hover:text-white transition-transform"></i>
+                        <div className="w-2.5 h-2.5 bg-emerald-400 rounded-full animate-pulse shadow-[0_0_8px_#34d399]"></div>
+                        <span className="text-xs font-bold text-emerald-400 tracking-wider">LIVE QUEUE • {queueData.count} คิว</span>
+                        <i className="fa-solid fa-chevron-up text-[11px] text-slate-400 group-hover:text-white transition-transform"></i>
                     </motion.button>
                 ) : (
-                    <motion.div 
+                    <motion.div
                         initial={{ y: 20, opacity: 0 }}
                         animate={{ y: 0, opacity: 1 }}
-                        className="fixed z-[9999] bottom-20 md:bottom-6 right-3 md:right-6 flex items-center justify-end"
+                        className="fixed z-40 bottom-20 md:bottom-6 right-3 md:right-6 left-3 sm:left-auto flex items-center justify-end pointer-events-none"
                     >
                         {/* Live Queue Container Box */}
-                        <div className="relative bg-[#0B1528]/95 backdrop-blur-2xl border border-blue-500/30 rounded-3xl p-4 sm:p-5 shadow-[0_20px_50px_rgba(0,0,0,0.6)] w-full max-w-[320px] sm:max-w-sm">
+                        <div className="relative pointer-events-auto bg-[#0B1528]/95 backdrop-blur-2xl border border-blue-500/30 rounded-3xl p-4 sm:p-5 shadow-[0_20px_50px_rgba(0,0,0,0.6)] w-full max-w-[calc(100vw-1.5rem)] sm:w-[360px]">
                             {/* Close & Minimize buttons on top right */}
                             <div className="absolute top-3.5 right-3.5 flex items-center gap-1 z-10">
-                                <button 
+                                <button
                                     onClick={() => setIsWidgetMinimized(true)}
-                                    className="w-6 h-6 text-slate-400 rounded-full flex items-center justify-center hover:bg-white/10 hover:text-white transition-all"
+                                    className="w-7 h-7 text-slate-400 rounded-full flex items-center justify-center hover:bg-white/10 hover:text-white transition-all"
                                     title="ย่อขนาด"
+                                    aria-label="ย่อ Live Queue"
                                 >
                                     <i className="fa-solid fa-minus text-xs"></i>
                                 </button>
-                                <button 
+                                <button
                                     onClick={() => setShowLiveQueue(false)}
-                                    className="w-6 h-6 text-slate-400 rounded-full flex items-center justify-center hover:bg-white/10 hover:text-white transition-all"
+                                    className="w-7 h-7 text-slate-400 rounded-full flex items-center justify-center hover:bg-white/10 hover:text-white transition-all"
                                     title="ปิด"
+                                    aria-label="ปิด Live Queue"
                                 >
                                     <i className="fa-solid fa-xmark text-xs"></i>
                                 </button>
                             </div>
 
-                            <div className="flex items-center justify-between mb-3 text-xs pr-14">
+                            <div className="flex items-center justify-between mb-3 text-xs pr-16">
                                 <div className="flex items-center gap-2">
                                     <div className="w-2.5 h-2.5 bg-emerald-400 rounded-full animate-pulse shadow-[0_0_8px_#34d399]"></div>
                                     <span className="font-extrabold text-emerald-400 tracking-wider">LIVE QUEUE</span>
                                 </div>
                                 <div className="text-[11px] text-slate-400 font-medium">
-                                    อัพเดต {mounted ? new Date().toLocaleTimeString("th-TH", { hour: "2-digit", minute: "2-digit" }) : "14:35"} น.
+                                    {queueData.updatedAt
+                                        ? `อัพเดต ${new Date(queueData.updatedAt).toLocaleTimeString("th-TH", { hour: "2-digit", minute: "2-digit" })} น.`
+                                        : "กำลังอัพเดต..."}
                                 </div>
                             </div>
 
                             <div className="grid grid-cols-2 gap-3">
                                 {/* Stat 1: คิวรอทดสอบ */}
-                                <div className="bg-slate-900/80 rounded-2xl p-3 border border-slate-800 flex items-center gap-3">
-                                    <div className="w-10 h-10 rounded-xl bg-slate-800 text-slate-300 flex items-center justify-center text-lg shrink-0">
+                                <div className="bg-slate-900/80 rounded-2xl p-3 border border-slate-800 flex items-center gap-2.5">
+                                    <div className="w-9 h-9 rounded-xl bg-slate-800 text-slate-300 flex items-center justify-center text-base shrink-0">
                                         <i className="fa-solid fa-users"></i>
                                     </div>
-                                    <div>
-                                        <p className="text-[10px] text-slate-400 font-bold">คิวรอทดสอบ</p>
+                                    <div className="min-w-0">
+                                        <p className="text-[10px] text-slate-400 font-bold truncate">คิวรอทดสอบ</p>
                                         <p className="text-xl font-black text-white leading-tight">
                                             {queueData.count} <span className="text-xs font-bold text-slate-400">คิว</span>
                                         </p>
                                     </div>
                                 </div>
 
-                                {/* Stat 2: เวลารอเฉลี่ย */}
-                                <div className="bg-slate-900/80 rounded-2xl p-3 border border-slate-800 flex items-center gap-3">
-                                    <div className="w-10 h-10 rounded-xl bg-slate-800 text-slate-300 flex items-center justify-center text-lg shrink-0">
+                                {/* Stat 2: เวลารอโดยประมาณ */}
+                                <div className="bg-slate-900/80 rounded-2xl p-3 border border-slate-800 flex items-center gap-2.5">
+                                    <div className="w-9 h-9 rounded-xl bg-slate-800 text-slate-300 flex items-center justify-center text-base shrink-0">
                                         <i className="fa-regular fa-clock"></i>
                                     </div>
-                                    <div>
-                                        <p className="text-[10px] text-slate-400 font-bold">เวลารอเฉลี่ย</p>
+                                    <div className="min-w-0">
+                                        <p className="text-[10px] text-slate-400 font-bold truncate">เวลารอโดยประมาณ</p>
                                         <p className="text-xl font-black text-white leading-tight">
-                                            {queueData.waitTime || 15} <span className="text-xs font-bold text-slate-400">นาที</span>
+                                            {queueData.waitTime} <span className="text-xs font-bold text-slate-400">นาที</span>
                                         </p>
                                     </div>
                                 </div>
                             </div>
+
+                            {queueData.testingCount > 0 && (
+                                <div className="mt-2.5 px-3 py-1.5 rounded-xl bg-indigo-500/15 border border-indigo-400/30 flex items-center justify-between text-[11px]">
+                                    <span className="text-indigo-200 font-semibold flex items-center gap-1.5">
+                                        <i className="fa-solid fa-clipboard-check text-indigo-400"></i>
+                                        กำลังทดสอบอยู่
+                                    </span>
+                                    <span className="text-white font-extrabold">{queueData.testingCount} คิว</span>
+                                </div>
+                            )}
                         </div>
                     </motion.div>
                 )

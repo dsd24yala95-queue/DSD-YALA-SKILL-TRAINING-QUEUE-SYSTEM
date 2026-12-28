@@ -12,28 +12,11 @@ const navItems = [
   { href: "/profile", label: "โปรไฟล์", icon: "fa-user" }
 ];
 
-import { useAuth } from "@/context/AuthContext";
+import { useNotifications } from "@/context/NotificationContext";
 
 export default function BottomNav() {
   const pathname = usePathname();
-  const { profile } = useAuth();
-  const [unreadCount, setUnreadCount] = React.useState(0);
-
-  React.useEffect(() => {
-    if (!profile?.uid) return;
-    const fetchNotifications = async () => {
-      try {
-        const res = await fetch(`/api/notifications?userId=${profile.uid}`);
-        if (res.ok) {
-          const data = await res.json();
-          setUnreadCount(data.filter((n: any) => !n.read).length);
-        }
-      } catch (e) {}
-    };
-    fetchNotifications();
-    const interval = setInterval(fetchNotifications, 10000);
-    return () => clearInterval(interval);
-  }, [profile?.uid]);
+  const { unreadCount } = useNotifications();
   return (
     <div className="fixed bottom-0 left-0 right-0 z-50 md:hidden">
       {/* Background glass effect with top border */}

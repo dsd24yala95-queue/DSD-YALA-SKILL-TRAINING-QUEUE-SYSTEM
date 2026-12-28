@@ -2,19 +2,32 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getServerSession } from "@/lib/auth-session";
 import { authOptions } from "@/lib/auth-options";
+import { hasStaffPermission } from "@/lib/auth-guard";
 
 // GET /api/users/line-status?userId=xxx
 export async function GET(req: Request) {
     try {
-        const { searchParams } = new URL(req.url);
-        const userId = searchParams.get("userId");
+        const session = await getServerSession(authOptions);
+        if (!session?.user) {
+            return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+        }
 
-        if (!userId) {
+        const { searchParams } = new URL(req.url);
+        const requestedUserId = searchParams.get("userId")?.trim();
+        const sessionUserId = (session.user as { id?: string; role?: string }).id;
+        const sessionRole = (session.user as { role?: string }).role;
+        const targetUserId = requestedUserId || sessionUserId;
+
+        if (!targetUserId) {
             return NextResponse.json({ error: "Missing userId parameter" }, { status: 400 });
         }
 
+        if (targetUserId !== sessionUserId && !hasStaffPermission(sessionRole)) {
+            return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+        }
+
         const user = await prisma.user.findUnique({
-            where: { id: userId },
+            where: { id: targetUserId },
             select: {
                 id: true,
                 phoneNumber: true,
@@ -42,15 +55,26 @@ export async function GET(req: Request) {
 export async function DELETE(req: Request) {
     try {
         const session = await getServerSession(authOptions);
-        const { searchParams } = new URL(req.url);
-        const userId = searchParams.get("userId") || (session?.user as any)?.id;
+        if (!session?.user) {
+            return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+        }
 
-        if (!userId) {
-            return NextResponse.json({ error: "Unauthorized or missing userId" }, { status: 401 });
+        const { searchParams } = new URL(req.url);
+        const requestedUserId = searchParams.get("userId")?.trim();
+        const sessionUserId = (session.user as { id?: string; role?: string }).id;
+        const sessionRole = (session.user as { role?: string }).role;
+        const targetUserId = requestedUserId || sessionUserId;
+
+        if (!targetUserId) {
+            return NextResponse.json({ error: "Missing userId" }, { status: 400 });
+        }
+
+        if (targetUserId !== sessionUserId && !hasStaffPermission(sessionRole)) {
+            return NextResponse.json({ error: "Forbidden" }, { status: 403 });
         }
 
         await prisma.user.update({
-            where: { id: userId },
+            where: { id: targetUserId },
             data: { lineUserId: null }
         });
 

@@ -1,4 +1,7 @@
+export const dynamic = "force-dynamic";
+
 import { NextResponse } from "next/server";
+import { prisma } from "@/lib/prisma";
 
 export async function GET(req: Request) {
     try {
@@ -10,13 +13,20 @@ export async function GET(req: Request) {
             // Allow public ping if no secret configured or explicitly called
         }
 
+        // Ping Supabase PostgreSQL to prevent free-tier inactivity auto-pause
+        await prisma.$queryRawUnsafe("SELECT 1");
+
         return NextResponse.json({
             status: "success",
-            message: "Keep-alive heart-beat received. Service is awake 24/7.",
+            db: "ok",
+            message: "Keep-alive heart-beat received. Service and database are awake.",
             timestamp: new Date().toISOString(),
-            uptimeSeconds: Math.round(process.uptime()),
         });
     } catch (error: any) {
-        return NextResponse.json({ error: error.message || "Keep-alive error" }, { status: 500 });
+        console.error("[Keep-Alive Error]:", error);
+        return NextResponse.json(
+            { status: "error", db: "error", error: error.message || "Keep-alive error" },
+            { status: 500 }
+        );
     }
 }

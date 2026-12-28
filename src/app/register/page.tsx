@@ -8,6 +8,8 @@ import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { signIn } from "@/lib/auth-client";
 import { SOUTHERN_ADDRESS_DB } from "@/lib/addressDb";
+import ThaiBirthDateInput from "@/components/shared/ThaiBirthDateInput";
+import ThaiIdOcrButton from "@/components/shared/ThaiIdOcrButton";
 
 interface FormData {
     register_type: string;
@@ -536,6 +538,45 @@ export default function RegisterPage() {
                                         </label>
                                     </div>
 
+                                    {/* Quick OCR Scan Banner for Mobile/Desktop */}
+                                    <div className="p-3.5 rounded-2xl bg-sky-500/10 border border-sky-400/25 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                                        <div className="text-xs text-blue-100">
+                                            <p className="font-bold text-sky-300 flex items-center gap-1.5">
+                                                <i className="fa-solid fa-wand-magic-sparkles"></i>
+                                                กรอกข้อมูลอัตโนมัติจากบัตรประชาชน
+                                            </p>
+                                            <p className="text-[11px] text-blue-200/70 mt-0.5">
+                                                ถ่ายรูปหน้าบัตรประชาชนเพื่อเติมชื่อ เลข 13 หลัก วันเกิด และที่อยู่ (ไม่บันทึกภาพบัตรลงระบบ)
+                                            </p>
+                                        </div>
+                                        <ThaiIdOcrButton
+                                            label="สแกนหน้าบัตร (กล้อง)"
+                                            onScanned={(draft) => {
+                                                const title = draft.reg_title || "001";
+                                                const enTitle = title === "002" ? "Mrs." : title === "003" ? "Miss" : title === "004" ? "Other" : "Mr.";
+                                                setFormData((prev) => ({
+                                                    ...prev,
+                                                    reg_title: title,
+                                                    reg_title_en: enTitle,
+                                                    reg_firstname: draft.reg_firstname || prev.reg_firstname,
+                                                    reg_lastname: draft.reg_lastname || prev.reg_lastname,
+                                                    reg_firstnameEng: draft.reg_firstnameEng || prev.reg_firstnameEng,
+                                                    reg_lastnameEng: draft.reg_lastnameEng || prev.reg_lastnameEng,
+                                                    reg_citizenid: draft.reg_citizenid || prev.reg_citizenid,
+                                                    reg_birth: draft.reg_birth || prev.reg_birth,
+                                                    gender: draft.gender || prev.gender,
+                                                    reg_address_no: draft.reg_address_no || prev.reg_address_no,
+                                                    reg_address_moo: draft.reg_address_moo || prev.reg_address_moo,
+                                                    reg_address_soi: draft.reg_address_soi || prev.reg_address_soi,
+                                                    reg_address_street: draft.reg_address_street || prev.reg_address_street,
+                                                    reg_address_province: draft.reg_address_province || prev.reg_address_province,
+                                                    reg_address_district: draft.reg_address_district || prev.reg_address_district,
+                                                    reg_address_subdistrict: draft.reg_address_subdistrict || prev.reg_address_subdistrict,
+                                                }));
+                                            }}
+                                        />
+                                    </div>
+
                                     {/* Form Fields */}
                                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                                         <div className="form-control">
@@ -665,12 +706,12 @@ export default function RegisterPage() {
                                             />
                                         </div>
                                         <div className="form-control">
-                                            <label className="label py-1"><span className="label-text text-blue-200 text-xs font-semibold">วันเกิด *</span></label>
-                                            <input
-                                                type="date"
+                                            <label className="label py-1"><span className="label-text text-blue-200 text-xs font-semibold">วันเกิด (พ.ศ.) *</span></label>
+                                            <ThaiBirthDateInput
                                                 value={formData.reg_birth}
-                                                onChange={(e) => updateField("reg_birth", e.target.value)}
-                                                className="input w-full bg-white/5 border border-white/10 focus:border-[#2563EB]/70 focus:bg-white/10 rounded-2xl text-sm text-white focus:outline-none transition-all"
+                                                onChange={(val) => updateField("reg_birth", val)}
+                                                variant="dark"
+                                                required
                                             />
                                         </div>
                                     </div>

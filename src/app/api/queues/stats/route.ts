@@ -1,33 +1,61 @@
+export const dynamic = "force-dynamic";
+
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { getBangkokDayRange } from "@/lib/date-utils";
+
+const NO_STORE_HEADERS = {
+    "Cache-Control": "no-store, no-cache, must-revalidate",
+};
 
 export async function GET() {
     try {
-        const { startOfDay, endOfDay } = getBangkokDayRange();
+        const [count, testingCount, waitTimeSetting] = await Promise.all([
+            prisma.queueBooking.count({
+                where: {
+                    bookingType: "test",
+                    status: "checked_in",
+                },
+            }),
+            prisma.queueBooking.count({
+                where: {
+                    bookingType: "test",
+                    status: "testing",
+                },
+            }),
+            prisma.systemSetting.findUnique({
+                where: { key: "liveWaitTime" },
+            }),
+        ]);
 
-        const count = await prisma.queueBooking.count({
-            where: { 
-                status: "checked_in",
-                bookingDate: {
-                    gte: startOfDay,
-                    lt: endOfDay
-                }
+        let perQueueMinutes = 15;
+        if (waitTimeSetting?.value) {
+            const parsed = parseInt(waitTimeSetting.value, 10);
+            if (!Number.isNaN(parsed) && parsed > 0) {
+                perQueueMinutes = parsed;
             }
-        });
-
-        // Get custom wait time from setting, default to 15 if not set
-        const waitTimeSetting = await prisma.systemSetting.findUnique({
-            where: { key: "liveWaitTime" }
-        });
-
-        let waitTime = 15; // default
-        if (waitTimeSetting) {
-            waitTime = parseInt(waitTimeSetting.value, 10) || 15;
         }
 
-        return NextResponse.json({ count, waitTime: count * waitTime });
+        return NextResponse.json(
+            {
+                count,
+                testingCount,
+                perQueueMinutes,
+                waitTime: count * perQueueMinutes,
+                updatedAt: new Date().toISOString(),
+            },
+            { headers: NO_STORE_HEADERS }
+        );
     } catch (error: any) {
-        return NextResponse.json({ count: 0, waitTime: 0 });
+        console.error("[Queues Stats GET Error]:", error);
+        return NextResponse.json(
+            {
+                count: 0,
+                testingCount: 0,
+                perQueueMinutes: 15,
+                waitTime: 0,
+                updatedAt: new Date().toISOString(),
+            },
+            { status: 500, headers: NO_STORE_HEADERS }
+        );
     }
 }

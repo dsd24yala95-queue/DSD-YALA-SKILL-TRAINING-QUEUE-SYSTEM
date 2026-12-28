@@ -57,13 +57,18 @@ export async function POST(req: Request) {
             }
             const cleanCitizen = (citizenId || "").replace(/[^0-9]/g, "");
 
-            // Check duplicate phone
-            const existingPhone = await prisma.user.findUnique({
-                where: { phoneNumber: cleanPhone },
+            // Check duplicate phone or idCard
+            const existingUser = await prisma.user.findFirst({
+                where: {
+                    OR: [
+                        { phoneNumber: cleanPhone },
+                        ...(cleanCitizen ? [{ idCard: cleanCitizen }] : []),
+                    ],
+                },
             });
 
-            if (existingPhone) {
-                targetUser = existingPhone; // Use existing user if phone matches
+            if (existingUser) {
+                targetUser = existingUser; // Use existing user if phone or idCard matches
             } else {
                 // Generate default password (last 6 digits of citizen ID or phone)
                 const defaultPass = cleanCitizen.length >= 6
@@ -96,10 +101,14 @@ export async function POST(req: Request) {
                         console.warn("[walkin POST] Custom profileJson parse error:", e);
                     }
                 }
+                if (body.profileImage && !profileObj.profileImage) {
+                    profileObj.profileImage = body.profileImage;
+                }
 
                 targetUser = await prisma.user.create({
                     data: {
                         phoneNumber: cleanPhone,
+                        idCard: cleanCitizen || null,
                         fullName: fullName.trim(),
                         email: email ? String(email).trim() : null,
                         passwordHash,
@@ -123,33 +132,48 @@ export async function POST(req: Request) {
                 return NextResponse.json({ error: "กรุณาระบุหลักสูตร/สาขาที่จะเข้ารับบริการ" }, { status: 400 });
             }
 
-            // Find highest existing queue number for this item
-            const latestBooking = await prisma.queueBooking.findFirst({
-                where: {
-                    bookingType: type,
-                    itemId: itemId,
-                },
-                orderBy: { queueNumber: "desc" },
-            });
-
-            const nextQueueNumber = (latestBooking?.queueNumber || 0) + 1;
-            const prefix = type === "training" ? "TRN" : "TST";
-            queueTicketCode = `${prefix}-${String(nextQueueNumber).padStart(3, "0")}`;
-
             const appointmentDateObj = appointedDate ? new Date(appointedDate) : new Date();
 
-            newBooking = await prisma.queueBooking.create({
-                data: {
-                    userId: targetUser.id,
-                    bookingType: type,
-                    itemId: itemId,
-                    itemName: itemName.trim(),
-                    status: "checked_in", // Walk-in is automatically checked-in at reception
-                    queueNumber: nextQueueNumber,
-                    appointedDate: appointmentDateObj,
-                    bookingDate: new Date(),
-                },
-            });
+            if (type === "test") {
+                // Only Standard Skill Testing uses queue numbers & calling
+                const latestBooking = await prisma.queueBooking.findFirst({
+                    where: {
+                        bookingType: "test",
+                        itemId: itemId,
+                    },
+                    orderBy: { queueNumber: "desc" },
+                });
+
+                const nextQueueNumber = (latestBooking?.queueNumber || 0) + 1;
+                queueTicketCode = `TST-${String(nextQueueNumber).padStart(3, "0")}`;
+
+                newBooking = await prisma.queueBooking.create({
+                    data: {
+                        userId: targetUser.id,
+                        bookingType: "test",
+                        itemId: itemId,
+                        itemName: itemName.trim(),
+                        status: "checked_in", // Walk-in test is automatically checked-in to wait for queue call
+                        queueNumber: nextQueueNumber,
+                        appointedDate: appointmentDateObj,
+                        bookingDate: new Date(),
+                    },
+                });
+            } else {
+                // Training registration does NOT use queue calling
+                newBooking = await prisma.queueBooking.create({
+                    data: {
+                        userId: targetUser.id,
+                        bookingType: "training",
+                        itemId: itemId,
+                        itemName: itemName.trim(),
+                        status: "confirmed",
+                        queueNumber: 0,
+                        appointedDate: appointmentDateObj,
+                        bookingDate: new Date(),
+                    },
+                });
+            }
         }
 
         return NextResponse.json(

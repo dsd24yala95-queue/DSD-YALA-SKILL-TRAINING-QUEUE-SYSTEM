@@ -1,11 +1,22 @@
 // public/sw.js
 importScripts('https://storage.googleapis.com/workbox-cdn/releases/7.3.0/workbox-sw.js');
 
-const CACHE_NAME = 'dsd-yala-pwa-v1.0';
+const CACHE_NAME = 'dsd-yala-pwa-20261228-035255';
 const OFFLINE_URL = '/offline';
 
 // Configure Workbox
 workbox.setConfig({ debug: false });
+
+// Always fetch /version.json, /api/auth/*, /api/testing/*, /api/queues/stats, and /api/notifications* directly from network
+workbox.routing.registerRoute(
+  ({ url }) =>
+    url.pathname === '/version.json' ||
+    url.pathname === '/api/queues/stats' ||
+    url.pathname.startsWith('/api/notifications') ||
+    url.pathname.startsWith('/api/auth/') ||
+    url.pathname.startsWith('/api/testing/'),
+  new workbox.strategies.NetworkOnly()
+);
 
 // Cache page navigations (HTML) with Network First strategy
 workbox.routing.registerRoute(
@@ -18,13 +29,14 @@ workbox.routing.registerRoute(
   })
 );
 
-// Cache static assets (styles, scripts, fonts, images) with Cache First strategy
+// Cache static assets (styles, scripts, fonts, images) with Stale-While-Revalidate / Cache First
 workbox.routing.registerRoute(
-  ({ request }) => 
-    request.destination === 'style' ||
-    request.destination === 'script' ||
-    request.destination === 'image' ||
-    request.destination === 'font',
+  ({ request, url }) =>
+    url.pathname !== '/version.json' &&
+    (request.destination === 'style' ||
+      request.destination === 'script' ||
+      request.destination === 'image' ||
+      request.destination === 'font'),
   new workbox.strategies.CacheFirst({
     cacheName: 'assets-cache',
     plugins: [
@@ -36,9 +48,14 @@ workbox.routing.registerRoute(
   })
 );
 
-// Cache local API calls with Network First strategy (max 5 mins TTL to prevent stale queues)
+// Cache non-auth/non-testing/non-live-queue/non-notifications local API calls with Network First strategy (max 5 mins TTL)
 workbox.routing.registerRoute(
-  ({ url }) => url.pathname.startsWith('/api/'),
+  ({ url }) =>
+    url.pathname.startsWith('/api/') &&
+    url.pathname !== '/api/queues/stats' &&
+    !url.pathname.startsWith('/api/notifications') &&
+    !url.pathname.startsWith('/api/auth/') &&
+    !url.pathname.startsWith('/api/testing/'),
   new workbox.strategies.NetworkFirst({
     cacheName: 'api-cache',
     plugins: [
@@ -50,28 +67,26 @@ workbox.routing.registerRoute(
   })
 );
 
-// Listen for message from client to skip waiting
+// Listen for message from client (PwaRegistrar) to activate waiting worker safely
 self.addEventListener('message', (event) => {
   if (event.data && event.data.type === 'SKIP_WAITING') {
     self.skipWaiting();
   }
 });
 
-// Manual caching of essential shell and offline fallback
+// Pre-cache essential shell and offline fallback (no forced skipWaiting so Form Guard works)
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME).then((cache) => {
-      console.log('[Service Worker] Pre-caching offline fallback and core assets');
       return cache.addAll([
         OFFLINE_URL,
         '/manifest.json',
         '/favicon.ico',
         '/logo-seal.png',
-        '/logo-dsd.png'
+        '/logo-dsd.png',
       ]);
     })
   );
-  self.skipWaiting();
 });
 
 self.addEventListener('activate', (event) => {
@@ -79,10 +94,13 @@ self.addEventListener('activate', (event) => {
     caches.keys().then((keys) => {
       return Promise.all(
         keys.map((key) => {
-          if (key !== CACHE_NAME) {
-            console.log('[Service Worker] Removing old cache:', key);
+          if (key.startsWith('dsd-yala-pwa-') && key !== CACHE_NAME) {
             return caches.delete(key);
           }
+          if (key === 'pages-cache' || key === 'api-cache') {
+            return caches.delete(key);
+          }
+          return Promise.resolve();
         })
       );
     })

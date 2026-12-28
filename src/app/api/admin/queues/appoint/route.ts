@@ -1,6 +1,9 @@
+export const dynamic = "force-dynamic";
+
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { checkStaffAuth } from "@/lib/auth-guard";
+import { pushMessage } from "@/lib/services/line-service";
 
 export async function POST(req: Request) {
     try {
@@ -15,59 +18,48 @@ export async function POST(req: Request) {
 
         const booking = await prisma.queueBooking.update({
             where: { id: queueId },
-            data: { 
-                status: "approved", // UI uses "approved" for appointed status
+            data: {
+                status: "approved",
                 appointedDate: new Date(appointedDate),
-                isAcknowledged: false
+                isAcknowledged: false,
             },
-            include: { user: true }
+            include: { user: true },
         });
+
+        const formattedDate = new Date(appointedDate).toLocaleDateString("th-TH", {
+            year: "numeric",
+            month: "long",
+            day: "numeric",
+            hour: "2-digit",
+            minute: "2-digit",
+        });
+
+        const locationText = appointedLocation || "สถาบันพัฒนาฝีมือแรงงาน 24 ยะลา";
 
         // 1. Create In-App Notification
-        const formattedDate = new Date(appointedDate).toLocaleDateString("th-TH", {
-            year: "numeric", month: "long", day: "numeric"
-        });
-
         await prisma.notification.create({
             data: {
                 userId: booking.userId,
                 title: "นัดหมายเข้ารับบริการ",
-                message: `ท่านได้รับการนัดหมายสำหรับ ${booking.itemName} วันที่ ${formattedDate}. กรุณากดยืนยัน`,
+                message: `ท่านได้รับการนัดหมายสำหรับ ${booking.itemName} วันที่ ${formattedDate} น. กรุณากดยืนยัน`,
                 type: "appointment",
-                metadata: JSON.stringify({ 
+                metadata: JSON.stringify({
                     queueId: booking.id,
+                    bookingType: booking.bookingType,
+                    itemName: booking.itemName,
                     appointedDate: appointedDate,
-                    location: appointedLocation
-                })
-            }
+                    location: locationText,
+                }),
+            },
         });
 
-        // 2. Send LINE Push Message
-        if (booking.user.lineUserId && process.env.LINE_CHANNEL_ACCESS_TOKEN) {
-            try {
-                // We will use the Push API
-                const url = "https://api.line.me/v2/bot/message/push";
-                const headers = {
-                    "Content-Type": "application/json",
-                    "Authorization": `Bearer ${process.env.LINE_CHANNEL_ACCESS_TOKEN}`
-                };
-                
-                // Add a simple text message with a CTA
-                // Future optimization: Use a Flex Message
-                const body = {
-                    to: booking.user.lineUserId,
-                    messages: [
-                        {
-                            type: "text",
-                            text: `ท่านได้รับการนัดหมายวันที่ ${formattedDate}\nรายการ: ${booking.itemName}\n\nกรุณาเข้าสู่ระบบเพื่อยืนยันการนัดหมายและเพิ่มลงปฏิทิน`
-                        }
-                    ]
-                };
-
-                await fetch(url, { method: "POST", headers, body: JSON.stringify(body) });
-            } catch (e) {
-                console.error("Failed to send LINE message", e);
-            }
+        // 2. Send Unified LINE Flex Card
+        if (booking.user.lineUserId) {
+            await pushMessage(booking.user.lineUserId, "appointment", {
+                itemName: booking.itemName,
+                appointedDate: `${formattedDate} น.`,
+                location: locationText,
+            }).catch((e) => console.error("Failed to send appointment LINE Flex:", e));
         }
 
         return NextResponse.json({ success: true, booking });

@@ -5,8 +5,37 @@ import Image from "next/image";
 import { motion, AnimatePresence } from "framer-motion";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
-import { createQueueBooking, getActiveCourses, getActiveBranches, MasterCourse, MasterBranch } from "@/lib/services/db-service";
+import { createQueueBooking, getActiveCourses, getActiveBranches, getUserQueues, MasterCourse, MasterBranch } from "@/lib/services/db-service";
 import { toast } from "sonner";
+import TestRegistrationModal from "@/components/testing/TestRegistrationModal";
+
+const ACTIVE_BOOKING_STATUSES = new Set([
+    "pending",
+    "approved",
+    "confirmed",
+    "appointed",
+    "checked_in",
+    "testing",
+    "training",
+]);
+
+function formatThaiShortDate(raw?: string | null): string {
+    if (!raw) return "";
+    const d = new Date(raw);
+    if (Number.isNaN(d.getTime())) return raw;
+    return d.toLocaleDateString("th-TH", {
+        day: "numeric",
+        month: "short",
+        year: "numeric",
+    });
+}
+
+function formatThaiDateRange(start?: string | null, end?: string | null): string {
+    const s = formatThaiShortDate(start);
+    const e = formatThaiShortDate(end);
+    if (s && e && s !== e) return `${s} – ${e}`;
+    return s || e || "";
+}
 
 type BookingType = "test" | "training" | null;
 
@@ -22,6 +51,13 @@ export default function BookingPage() {
 
     const [courses, setCourses] = useState<MasterCourse[]>([]);
     const [branches, setBranches] = useState<MasterBranch[]>([]);
+    const [activeItemIds, setActiveItemIds] = useState<Set<string>>(new Set());
+    const [bookingSuccess, setBookingSuccess] = useState<{
+        type: "test" | "training";
+        itemName: string;
+        queueNumber?: number;
+    } | null>(null);
+    const [selectedTestBranch, setSelectedTestBranch] = useState<MasterBranch | null>(null);
     const [dataLoading, setDataLoading] = useState(true);
 
     useEffect(() => {
@@ -46,6 +82,41 @@ export default function BookingPage() {
         loadMasterData();
     }, []);
 
+    useEffect(() => {
+        const uid = profile?.uid || profile?.memberId || user?.id;
+        if (!uid) {
+            setActiveItemIds(new Set());
+            return;
+        }
+        getUserQueues(uid).then((list) => {
+            const ids = new Set<string>();
+            for (const q of list) {
+                if (q.itemId && ACTIVE_BOOKING_STATUSES.has(String(q.status || "").toLowerCase())) {
+                    ids.add(q.itemId);
+                }
+            }
+            setActiveItemIds(ids);
+        });
+    }, [user, profile]);
+
+    const handleOpenTestModal = (branch: MasterBranch) => {
+        if (!user) {
+            toast.info("กรุณาเข้าสู่ระบบก่อนดำเนินการจองคิว");
+            const targetUrl = `/booking?type=test&id=${branch.id}`;
+            router.push(`/login?callbackUrl=${encodeURIComponent(targetUrl)}`);
+            return;
+        }
+
+        const targetUserId = profile?.uid || profile?.memberId || user?.id;
+        if (!targetUserId) {
+            toast.error("ข้อมูลโปรไฟล์ของคุณยังไม่สมบูรณ์ กรุณาอัปเดตโปรไฟล์ก่อนจองคิว");
+            router.push("/profile/edit");
+            return;
+        }
+
+        setSelectedTestBranch(branch);
+    };
+
     const handleBooking = async (type: "test" | "training", itemId: string, itemName: string) => {
         if (!user) {
             toast.info("กรุณาเข้าสู่ระบบก่อนดำเนินการจองคิว");
@@ -65,9 +136,23 @@ export default function BookingPage() {
         try {
             setBookingInProgress(true);
             toastId = toast.loading("กำลังดำเนินการส่งคำขอจองคิว...");
-            await createQueueBooking(targetUserId, type, itemId, itemName);
-            toast.success("บันทึกคำขอจองคิวสำเร็จแล้ว! กรุณารอการตรวจสอบ", { id: toastId });
-            router.push("/profile");
+            const created = await createQueueBooking(targetUserId, type, itemId, itemName);
+            setActiveItemIds((prev) => new Set(prev).add(itemId));
+            if (type === "training") {
+                setCourses((prev) =>
+                    prev.map((c) => (c.id === itemId ? { ...c, currentQueue: c.currentQueue + 1 } : c))
+                );
+            } else {
+                setBranches((prev) =>
+                    prev.map((b) => (b.id === itemId ? { ...b, currentQueue: (b.currentQueue || 0) + 1 } : b))
+                );
+            }
+            toast.success(type === "training" ? "สมัครอบรมสำเร็จแล้ว!" : "จองคิวทดสอบสำเร็จแล้ว!", { id: toastId });
+            setBookingSuccess({
+                type,
+                itemName,
+                queueNumber: typeof created?.queueNumber === "number" ? created.queueNumber : undefined,
+            });
         } catch (error: any) {
             console.error("Booking error:", error);
             toast.error(error.message || "เกิดข้อผิดพลาดในการจองคิว กรุณาลองใหม่อีกครั้ง", { id: toastId });
@@ -199,42 +284,73 @@ export default function BookingPage() {
                                 </div>
                             ) : (
                                 <div className="space-y-4">
-                                    {branches.map((branch) => (
-                                        <div
-                                            key={branch.id}
-                                            className="flex flex-col sm:flex-row sm:items-center justify-between p-4 sm:p-5 rounded-2xl bg-white/5 hover:bg-[#2563EB]/10 border border-white/5 hover:border-[#2563EB]/30 transition-all gap-4 group"
-                                        >
-                                            <div className="flex items-center gap-4">
-                                                <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-blue-500/20 to-indigo-500/20 flex items-center justify-center border border-white/10">
-                                                    <i className="fa-solid fa-wrench text-blue-300"></i>
-                                                </div>
-                                                <div>
-                                                    <h4 className="font-bold text-white text-base group-hover:text-blue-300 transition-colors">{branch.branchName}</h4>
-                                                    <p className="text-xs text-blue-200/50 flex flex-wrap items-center gap-1">
-                                                        <span>ระดับ {branch.levels}</span>
-                                                        <span>• คิวสูงสุด {branch.maxQueue}</span>
-                                                        {branch.LocationName && <span>• {branch.LocationName}</span>}
-                                                        {branch.LocationGPS ? (
-                                                            <a href={branch.LocationGPS.startsWith("http") ? branch.LocationGPS : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(branch.LocationGPS)}`} target="_blank" rel="noreferrer" className="ml-1 text-blue-400 hover:text-blue-300 transition-colors inline-flex items-center gap-1 font-semibold" onClick={(e) => e.stopPropagation()}>
-                                                                <i className="fa-solid fa-map-location-dot"></i> แผนที่
-                                                            </a>
-                                                        ) : (
-                                                            <a href="https://maps.app.goo.gl/brFvnbXxdL2M5cdk9" target="_blank" rel="noreferrer" className="ml-1 text-blue-400 hover:text-blue-300 transition-colors inline-flex items-center gap-1 font-semibold" onClick={(e) => e.stopPropagation()}>
-                                                                <i className="fa-solid fa-map-location-dot"></i> แผนที่
-                                                            </a>
-                                                        )}
-                                                    </p>
-                                                </div>
-                                            </div>
-                                            <button
-                                                onClick={() => handleBooking("test", branch.id, branch.branchName)}
-                                                disabled={bookingInProgress}
-                                                className="btn rounded-xl bg-gradient-to-r from-blue-500 to-indigo-600 border-0 text-white font-bold px-6 py-2.5 shadow-md hover:shadow-blue-500/20 hover:scale-105 active:scale-95 transition-all text-sm w-full sm:w-auto"
+                                    {branches.map((branch) => {
+                                        const used = branch.currentQueue || 0;
+                                        const pct = branch.maxQueue > 0 ? Math.min(100, Math.round((used / branch.maxQueue) * 100)) : 0;
+                                        const remaining = Math.max(0, branch.maxQueue - used);
+                                        const full = used >= branch.maxQueue;
+                                        const alreadyBooked = activeItemIds.has(branch.id);
+                                        const dateLabel = formatThaiDateRange(branch.Date, branch.DateEnd);
+                                        return (
+                                            <div
+                                                key={branch.id}
+                                                className={`flex flex-col sm:flex-row sm:items-center justify-between p-4 sm:p-5 rounded-2xl border transition-all gap-4 group ${full && !alreadyBooked ? "bg-white/3 border-white/5 opacity-60" : "bg-white/5 hover:bg-[#2563EB]/10 border-white/5 hover:border-[#2563EB]/30"}`}
                                             >
-                                                {bookingInProgress ? "กำลังส่ง..." : "จองคิวสอบ"}
-                                            </button>
-                                        </div>
-                                    ))}
+                                                <div className="flex items-center gap-4">
+                                                    <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-blue-500/20 to-indigo-500/20 flex items-center justify-center border border-white/10 shrink-0">
+                                                        <i className="fa-solid fa-wrench text-blue-300"></i>
+                                                    </div>
+                                                    <div>
+                                                        <h4 className="font-bold text-white text-base group-hover:text-blue-300 transition-colors">{branch.branchName}</h4>
+                                                        <p className="text-xs text-blue-200/60 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 mt-0.5">
+                                                            <span className="px-2 py-0.5 rounded-md bg-blue-500/20 text-blue-200 font-semibold">ระดับ {branch.levels}</span>
+                                                            {dateLabel && <span>• 📅 {dateLabel}</span>}
+                                                            {branch.LocationName && <span>• {branch.LocationName}</span>}
+                                                            {branch.LocationGPS ? (
+                                                                <a href={branch.LocationGPS.startsWith("http") ? branch.LocationGPS : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(branch.LocationGPS)}`} target="_blank" rel="noreferrer" className="ml-1 text-blue-400 hover:text-blue-300 transition-colors inline-flex items-center gap-1 font-semibold" onClick={(e) => e.stopPropagation()}>
+                                                                    <i className="fa-solid fa-map-location-dot"></i> แผนที่
+                                                                </a>
+                                                            ) : (
+                                                                <a href="https://maps.app.goo.gl/brFvnbXxdL2M5cdk9" target="_blank" rel="noreferrer" className="ml-1 text-blue-400 hover:text-blue-300 transition-colors inline-flex items-center gap-1 font-semibold" onClick={(e) => e.stopPropagation()}>
+                                                                    <i className="fa-solid fa-map-location-dot"></i> แผนที่
+                                                                </a>
+                                                            )}
+                                                        </p>
+                                                        {/* Queue progress */}
+                                                        <div className="flex items-center gap-2 mt-1.5">
+                                                            <div className="w-24 h-1.5 bg-white/10 rounded-full overflow-hidden">
+                                                                <div
+                                                                    className={`h-full rounded-full transition-all ${full ? "bg-red-500" : pct >= 80 ? "bg-amber-400" : "bg-blue-400"}`}
+                                                                    style={{ width: `${pct}%` }}
+                                                                />
+                                                            </div>
+                                                            <span className="text-[11px] text-blue-200/65">
+                                                                {used}/{branch.maxQueue} คิว
+                                                                {full ? " (เต็มแล้ว)" : ` (เหลือ ${remaining} คิว)`}
+                                                            </span>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                                {alreadyBooked ? (
+                                                    <button
+                                                        onClick={() => router.push("/profile")}
+                                                        className="btn rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/40 text-emerald-300 font-bold px-5 py-2.5 transition-all text-sm w-full sm:w-auto shrink-0"
+                                                    >
+                                                        <i className="fa-solid fa-circle-check mr-1.5"></i>
+                                                        จองแล้ว (ดูสถานะ)
+                                                    </button>
+                                                ) : (
+                                                    <button
+                                                        onClick={() => !full && handleOpenTestModal(branch)}
+                                                        disabled={bookingInProgress || full}
+                                                        className={`btn rounded-xl border-0 text-white font-bold px-6 py-2.5 shadow-md transition-all text-sm w-full sm:w-auto shrink-0 ${full ? "bg-white/10 cursor-not-allowed" : "bg-gradient-to-r from-blue-500 to-indigo-600 hover:shadow-blue-500/20 hover:scale-105 active:scale-95"}`}
+                                                    >
+                                                        {full ? "คิวเต็มแล้ว" : "จองคิวสอบ"}
+                                                    </button>
+                                                )}
+                                            </div>
+                                        );
+                                    })}
                                 </div>
                             )}
                         </motion.div>
@@ -260,22 +376,25 @@ export default function BookingPage() {
                             ) : (
                                 <div className="space-y-4">
                                     {courses.map((course) => {
-                                        const pct = usedSeatsPercent(course);
+                                        const pct = Math.min(100, usedSeatsPercent(course));
+                                        const remaining = Math.max(0, course.maxSeats - course.currentQueue);
                                         const full = isFull(course);
+                                        const alreadyBooked = activeItemIds.has(course.id);
+                                        const dateLabel = formatThaiDateRange(course.Date, course.DateEnd);
                                         return (
                                             <div
                                                 key={course.id}
-                                                className={`flex flex-col sm:flex-row sm:items-center justify-between p-4 sm:p-5 rounded-2xl border transition-all gap-4 group ${full ? "bg-white/3 border-white/5 opacity-60" : "bg-white/5 hover:bg-purple-500/10 border-white/5 hover:border-purple-500/30"}`}
+                                                className={`flex flex-col sm:flex-row sm:items-center justify-between p-4 sm:p-5 rounded-2xl border transition-all gap-4 group ${full && !alreadyBooked ? "bg-white/3 border-white/5 opacity-60" : "bg-white/5 hover:bg-purple-500/10 border-white/5 hover:border-purple-500/30"}`}
                                             >
                                                 <div className="flex items-center gap-4">
-                                                    <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-purple-500/20 to-pink-500/20 flex items-center justify-center border border-white/10">
+                                                    <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-purple-500/20 to-pink-500/20 flex items-center justify-center border border-white/10 shrink-0">
                                                         <i className="fa-solid fa-book text-purple-300"></i>
                                                     </div>
                                                     <div>
                                                         <h4 className="font-bold text-white text-base group-hover:text-purple-300 transition-colors">{course.courseName}</h4>
-                                                        <p className="text-xs text-blue-200/50 flex flex-wrap items-center gap-1">
-                                                            <span>{course.durationDays} วัน</span>
-                                                            {course.Date && <span>• {course.Date}</span>}
+                                                        <p className="text-xs text-blue-200/60 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 mt-0.5">
+                                                            <span className="px-2 py-0.5 rounded-md bg-purple-500/20 text-purple-200 font-semibold">{course.durationDays} วัน</span>
+                                                            {dateLabel && <span>• 📅 {dateLabel}</span>}
                                                             {course.LocationName && <span>• {course.LocationName}</span>}
                                                             {course.LocationGPS && (
                                                                 <a href={`https://www.google.com/maps/search/?api=1&query=${course.LocationGPS}`} target="_blank" rel="noreferrer" className="ml-1 text-purple-400 hover:text-purple-300 transition-colors inline-flex items-center gap-1 font-semibold" onClick={(e) => e.stopPropagation()}>
@@ -291,20 +410,30 @@ export default function BookingPage() {
                                                                     style={{ width: `${pct}%` }}
                                                                 />
                                                             </div>
-                                                            <span className="text-[10px] text-blue-200/50">
+                                                            <span className="text-[11px] text-blue-200/65">
                                                                 {course.currentQueue}/{course.maxSeats} ที่นั่ง
-                                                                {full && " (เต็ม)"}
+                                                                {full ? " (เต็มแล้ว)" : ` (เหลือ ${remaining} ที่นั่ง)`}
                                                             </span>
                                                         </div>
                                                     </div>
                                                 </div>
-                                                <button
-                                                    onClick={() => !full && handleBooking("training", course.id, course.courseName)}
-                                                    disabled={bookingInProgress || full}
-                                                    className={`btn rounded-xl border-0 text-white font-bold px-6 py-2.5 shadow-md transition-all text-sm w-full sm:w-auto ${full ? "bg-white/10 cursor-not-allowed" : "bg-gradient-to-r from-purple-500 to-pink-600 hover:shadow-purple-500/20 hover:scale-105 active:scale-95"}`}
-                                                >
-                                                    {full ? "เต็มแล้ว" : bookingInProgress ? "กำลังส่ง..." : "สมัครอบรม"}
-                                                </button>
+                                                {alreadyBooked ? (
+                                                    <button
+                                                        onClick={() => router.push("/profile")}
+                                                        className="btn rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/40 text-emerald-300 font-bold px-5 py-2.5 transition-all text-sm w-full sm:w-auto shrink-0"
+                                                    >
+                                                        <i className="fa-solid fa-circle-check mr-1.5"></i>
+                                                        สมัครแล้ว (ดูสถานะ)
+                                                    </button>
+                                                ) : (
+                                                    <button
+                                                        onClick={() => !full && handleBooking("training", course.id, course.courseName)}
+                                                        disabled={bookingInProgress || full}
+                                                        className={`btn rounded-xl border-0 text-white font-bold px-6 py-2.5 shadow-md transition-all text-sm w-full sm:w-auto shrink-0 ${full ? "bg-white/10 cursor-not-allowed" : "bg-gradient-to-r from-purple-500 to-pink-600 hover:shadow-purple-500/20 hover:scale-105 active:scale-95"}`}
+                                                    >
+                                                        {full ? "เต็มแล้ว" : bookingInProgress ? "กำลังส่ง..." : "สมัครอบรม"}
+                                                    </button>
+                                                )}
                                             </div>
                                         );
                                     })}
@@ -327,6 +456,81 @@ export default function BookingPage() {
                     )}
                 </AnimatePresence>
             </motion.div>
+
+            {/* Booking Success Modal */}
+            <AnimatePresence>
+                {bookingSuccess && (
+                    <motion.div
+                        initial={{ opacity: 0 }}
+                        animate={{ opacity: 1 }}
+                        exit={{ opacity: 0 }}
+                        className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/75 backdrop-blur-xs p-4"
+                    >
+                        <motion.div
+                            initial={{ scale: 0.92, opacity: 0 }}
+                            animate={{ scale: 1, opacity: 1 }}
+                            exit={{ scale: 0.92, opacity: 0 }}
+                            className="bg-[#0F172A] border border-emerald-400/30 rounded-3xl max-w-md w-full p-6 shadow-2xl text-center"
+                        >
+                            <div className="w-16 h-16 rounded-2xl bg-emerald-500/20 border border-emerald-400/30 text-emerald-400 flex items-center justify-center text-3xl mx-auto mb-4">
+                                <i className="fa-solid fa-circle-check"></i>
+                            </div>
+                            <h3 className="text-xl font-extrabold text-white">
+                                {bookingSuccess.type === "training" ? "สมัครอบรมสำเร็จ!" : "จองคิวทดสอบสำเร็จ!"}
+                            </h3>
+                            <p className="text-sm text-blue-200/80 mt-2 font-semibold">
+                                {bookingSuccess.itemName}
+                            </p>
+                            {bookingSuccess.type === "test" && bookingSuccess.queueNumber ? (
+                                <p className="mt-2 inline-block px-3 py-1 rounded-full bg-amber-500/20 border border-amber-400/30 text-amber-300 text-xs font-bold">
+                                    ลำดับคิวที่ {bookingSuccess.queueNumber}
+                                </p>
+                            ) : null}
+                            <p className="text-xs text-blue-200/60 mt-3 leading-relaxed">
+                                ระบบบันทึกคำขอของคุณเรียบร้อยแล้ว เจ้าหน้าที่จะตรวจสอบและแจ้งเตือนผ่านโปรไฟล์/LINE ต่อไป
+                            </p>
+                            <div className="mt-6 flex flex-col sm:flex-row gap-2.5">
+                                <button
+                                    type="button"
+                                    onClick={() => router.push("/profile")}
+                                    className="flex-1 py-3 px-4 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-600 hover:to-teal-700 text-white text-xs font-extrabold shadow-lg shadow-emerald-500/20 transition-all"
+                                >
+                                    <i className="fa-solid fa-list-check mr-1.5"></i>
+                                    ดูประวัติการจอง / สถานะคิว
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={() => setBookingSuccess(null)}
+                                    className="py-3 px-4 rounded-xl bg-white/10 hover:bg-white/15 border border-white/10 text-blue-100 text-xs font-bold transition-all"
+                                >
+                                    สมัครบริการอื่นต่อ
+                                </button>
+                            </div>
+                        </motion.div>
+                    </motion.div>
+                )}
+            </AnimatePresence>
+
+            {/* Test Registration Wizard Modal */}
+            <TestRegistrationModal
+                branch={selectedTestBranch}
+                userId={profile?.uid || profile?.memberId || user?.id || ""}
+                onClose={() => setSelectedTestBranch(null)}
+                onSuccess={(created, bookedBranch) => {
+                    setActiveItemIds((prev) => new Set(prev).add(bookedBranch.id));
+                    setBranches((prev) =>
+                        prev.map((b) =>
+                            b.id === bookedBranch.id ? { ...b, currentQueue: (b.currentQueue || 0) + 1 } : b
+                        )
+                    );
+                    setSelectedTestBranch(null);
+                    setBookingSuccess({
+                        type: "test",
+                        itemName: bookedBranch.branchName,
+                        queueNumber: typeof created?.queueNumber === "number" ? created.queueNumber : undefined,
+                    });
+                }}
+            />
         </div>
     );
 }

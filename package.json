@@ -11,9 +11,11 @@
     "dev:vinext": "vite dev --port 3001",
     "build:vinext": "vite build",
     "start:vinext": "vite preview",
-    "deploy:vinext": "vinext-cloudflare deploy"
+    "deploy:vinext": "node scripts/bump-pwa-version.mjs && vinext-cloudflare deploy"
   },
   "dependencies": {
+    "@mediapipe/tasks-vision": "^1.2.3",
+    "@pdf-lib/fontkit": "^1.1.1",
     "@prisma/adapter-pg": "^5.22.0",
     "@prisma/client": "^5.22.0",
     "@prisma/extension-accelerate": "^3.0.1",
@@ -27,6 +29,7 @@
     "jose": "^6.2.18",
     "next": "16.2.10",
     "next-auth": "^4.24.14",
+    "pdf-lib": "^1.17.1",
     "pg": "^8.23.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",

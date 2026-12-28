@@ -48,7 +48,12 @@ export async function GET() {
                 queueNumber: b.queueNumber,
                 appointedDate: (b as any).appointedDate || "",
                 createdAt: b.createdAt,
-                profileJson: b.user?.profileJson || null
+                profileJson: b.user?.profileJson || null,
+                slipUrl: b.slipUrl || null,
+                slipTransRef: b.slipTransRef || null,
+                slipAmount: b.slipAmount ?? null,
+                slipVerifiedAt: b.slipVerifiedAt || null,
+                slipMeta: b.slipMeta || null,
             };
         });
 

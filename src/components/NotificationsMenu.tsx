@@ -1,45 +1,17 @@
 "use client";
 
 import React, { useState, useEffect, useRef } from "react";
+import Link from "next/link";
 import { useAuth } from "@/context/AuthContext";
+import { useNotifications } from "@/context/NotificationContext";
+import { getNotificationTypeStyle, formatNotificationDate } from "@/lib/notification-ui";
 import { AnimatePresence, motion } from "framer-motion";
-
-interface NotificationItem {
-    id: string;
-    memberId: string;
-    type: string;
-    queueId: string;
-    message: string;
-    read: boolean;
-    date: string;
-}
 
 export default function NotificationsMenu() {
     const { profile } = useAuth();
-    const [notifications, setNotifications] = useState<NotificationItem[]>([]);
+    const { notifications, unreadCount, markAsRead, markAllAsRead } = useNotifications();
     const [isOpen, setIsOpen] = useState(false);
     const menuRef = useRef<HTMLDivElement>(null);
-
-    useEffect(() => {
-        if (!profile?.uid) return;
-
-        const fetchNotifications = async () => {
-            try {
-                const res = await fetch(`/api/notifications?userId=${profile.uid}&_t=${Date.now()}`);
-                if (res.ok) {
-                    const data = await res.json();
-                    setNotifications(data);
-                }
-            } catch (error) {
-                console.error("Failed to fetch notifications", error);
-            }
-        };
-
-        fetchNotifications();
-        const intervalId = setInterval(fetchNotifications, 10000); // Poll every 10 seconds
-
-        return () => clearInterval(intervalId);
-    }, [profile?.uid]);
 
     // Close menu when clicking outside
     useEffect(() => {
@@ -52,48 +24,23 @@ export default function NotificationsMenu() {
         return () => document.removeEventListener("mousedown", handleClickOutside);
     }, []);
 
-    const unreadCount = notifications.filter(n => !n.read).length;
-
-    const handleMarkAsRead = async (id: string, read: boolean) => {
-        if (read) return;
-        try {
-            await fetch("/api/notifications", {
-                method: "PUT",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ id, read: true })
-            });
-            setNotifications(prev => prev.map(n => n.id === id ? { ...n, read: true } : n));
-        } catch (error) {
-            console.error("Error marking notification as read", error);
-        }
-    };
-
-    const handleMarkAllAsRead = async () => {
-        const unreadIds = notifications.filter(n => !n.read).map(n => n.id);
-        for (const id of unreadIds) {
-            try {
-                await fetch("/api/notifications", {
-                    method: "PUT",
-                    headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify({ id, read: true })
-                });
-            } catch (error) {}
-        }
-        setNotifications(prev => prev.map(n => ({ ...n, read: true })));
-    };
-
     if (!profile || profile.role === "admin") return null;
+
+    const previewItems = notifications.slice(0, 10);
 
     return (
         <div className="relative" ref={menuRef}>
             <button
+                type="button"
                 onClick={() => setIsOpen(!isOpen)}
-                className="relative w-10 h-10 rounded-xl flex items-center justify-center bg-white/20 hover:bg-white/30 dark:bg-gray-800/50 dark:hover:bg-gray-700/50 transition-all duration-300 active:scale-95 border border-white/20"
-                aria-label="Notifications"
+                className="relative w-10 h-10 rounded-full flex items-center justify-center bg-white/10 hover:bg-white/20 text-white transition-all duration-300 active:scale-95 border border-white/20 backdrop-blur-md"
+                aria-label="การแจ้งเตือน"
             >
-                <i className="fa-regular fa-bell text-gray-700 dark:text-gray-200"></i>
+                <i className="fa-regular fa-bell text-base"></i>
                 {unreadCount > 0 && (
-                    <span className="absolute top-1 right-1 w-2.5 h-2.5 bg-red-500 rounded-full border-2 border-white dark:border-gray-900 shadow-sm animate-pulse"></span>
+                    <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 bg-red-600 text-white text-[10px] font-black rounded-full border-2 border-[#0B1528] flex items-center justify-center shadow-sm animate-pulse">
+                        {unreadCount > 99 ? "99+" : unreadCount}
+                    </span>
                 )}
             </button>
 
@@ -103,77 +50,87 @@ export default function NotificationsMenu() {
                         initial={{ opacity: 0, y: 10, scale: 0.95 }}
                         animate={{ opacity: 1, y: 0, scale: 1 }}
                         exit={{ opacity: 0, y: 10, scale: 0.95 }}
-                        transition={{ duration: 0.2 }}
-                        className="absolute right-0 mt-3 w-80 sm:w-96 bg-white dark:bg-slate-800 rounded-2xl shadow-2xl border border-gray-100 dark:border-slate-700 overflow-hidden z-50"
+                        transition={{ duration: 0.18 }}
+                        className="absolute right-0 mt-3 w-80 sm:w-96 bg-white rounded-2xl shadow-2xl border border-slate-200 overflow-hidden z-50 text-slate-800"
                     >
-                        <div className="p-4 border-b border-gray-100 dark:border-slate-700 flex justify-between items-center bg-slate-50 dark:bg-slate-800/50">
-                            <h3 className="font-bold text-gray-800 dark:text-white flex items-center gap-2">
-                                <i className="fa-solid fa-bell text-indigo-500"></i>
+                        <div className="p-4 border-b border-slate-100 flex justify-between items-center bg-slate-50">
+                            <h3 className="font-bold text-slate-800 flex items-center gap-2 text-sm">
+                                <i className="fa-solid fa-bell text-indigo-600"></i>
                                 การแจ้งเตือน
                                 {unreadCount > 0 && (
-                                    <span className="bg-indigo-100 dark:bg-indigo-900 text-indigo-600 dark:text-indigo-400 text-xs px-2 py-0.5 rounded-full font-bold ml-1">
+                                    <span className="bg-indigo-100 text-indigo-700 text-[11px] px-2 py-0.5 rounded-full font-bold">
                                         {unreadCount} ใหม่
                                     </span>
                                 )}
                             </h3>
                             {unreadCount > 0 && (
                                 <button
-                                    onClick={handleMarkAllAsRead}
-                                    className="text-xs text-indigo-600 dark:text-indigo-400 hover:text-indigo-700 dark:hover:text-indigo-300 font-medium"
+                                    type="button"
+                                    onClick={() => markAllAsRead()}
+                                    className="text-xs text-indigo-600 hover:text-indigo-800 font-bold"
                                 >
                                     อ่านทั้งหมด
                                 </button>
                             )}
                         </div>
 
-                        <div className="max-h-[350px] overflow-y-auto">
-                            {notifications.length === 0 ? (
-                                <div className="p-8 text-center text-gray-400 dark:text-gray-500">
-                                    <div className="w-12 h-12 rounded-full bg-gray-50 dark:bg-slate-700/50 flex items-center justify-center mx-auto mb-3">
+                        <div className="max-h-[360px] overflow-y-auto">
+                            {previewItems.length === 0 ? (
+                                <div className="p-8 text-center text-slate-400">
+                                    <div className="w-12 h-12 rounded-full bg-slate-100 flex items-center justify-center mx-auto mb-3">
                                         <i className="fa-regular fa-bell-slash text-xl"></i>
                                     </div>
                                     <p className="text-sm font-medium">ไม่มีการแจ้งเตือน</p>
                                 </div>
                             ) : (
-                                <div className="divide-y divide-gray-50 dark:divide-slate-700/50">
-                                    {notifications.map((n) => (
-                                        <div
-                                            key={n.id}
-                                            onClick={() => handleMarkAsRead(n.id, n.read)}
-                                            className={`p-4 hover:bg-slate-50 dark:hover:bg-slate-700/50 cursor-pointer transition-colors ${
-                                                !n.read ? "bg-indigo-50/50 dark:bg-indigo-900/10" : ""
-                                            }`}
-                                        >
-                                            <div className="flex gap-3">
-                                                <div className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 ${
-                                                    n.type === "approved" ? "bg-blue-100 text-blue-600 dark:bg-blue-900/30 dark:text-blue-400" :
-                                                    n.type === "completed" ? "bg-emerald-100 text-emerald-600 dark:bg-emerald-900/30 dark:text-emerald-400" :
-                                                    n.type === "failed" ? "bg-red-100 text-red-600 dark:bg-red-900/30 dark:text-red-400" :
-                                                    n.type === "cancelled" ? "bg-gray-100 text-gray-600 dark:bg-gray-800 dark:text-gray-400" :
-                                                    "bg-indigo-100 text-indigo-600 dark:bg-indigo-900/30 dark:text-indigo-400"
-                                                }`}>
-                                                    <i className={`fa-solid ${
-                                                        n.type === "approved" ? "fa-calendar-check" :
-                                                        n.type === "completed" ? "fa-trophy" :
-                                                        n.type === "failed" ? "fa-circle-xmark" :
-                                                        "fa-bell"
-                                                    } text-xs`}></i>
-                                                </div>
-                                                <div>
-                                                    <p className={`text-sm ${!n.read ? "font-bold text-gray-900 dark:text-white" : "font-medium text-gray-700 dark:text-gray-300"}`}>
-                                                        {n.message}
-                                                    </p>
-                                                    <p className="text-xs text-gray-400 dark:text-gray-500 mt-1">
-                                                        {new Date(n.date).toLocaleString("th-TH", {
-                                                            year: "numeric", month: "short", day: "numeric", hour: "2-digit", minute: "2-digit"
-                                                        })}
-                                                    </p>
+                                <div className="divide-y divide-slate-100">
+                                    {previewItems.map((n) => {
+                                        const style = getNotificationTypeStyle(n.type);
+                                        return (
+                                            <div
+                                                key={n.id}
+                                                onClick={() => !n.read && markAsRead(n.id)}
+                                                className={`p-3.5 hover:bg-slate-50 cursor-pointer transition-colors ${
+                                                    !n.read ? "bg-indigo-50/50" : ""
+                                                }`}
+                                            >
+                                                <div className="flex gap-3">
+                                                    <div className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${style.iconBgClass}`}>
+                                                        <i className={`fa-solid ${style.icon} text-xs`}></i>
+                                                    </div>
+                                                    <div className="flex-1 min-w-0">
+                                                        <div className="flex items-start justify-between gap-2">
+                                                            <p className={`text-xs truncate ${!n.read ? "font-extrabold text-slate-900" : "font-semibold text-slate-700"}`}>
+                                                                {n.title || style.label}
+                                                            </p>
+                                                            {!n.read && (
+                                                                <span className="w-2 h-2 rounded-full bg-indigo-600 shrink-0 mt-1"></span>
+                                                            )}
+                                                        </div>
+                                                        <p className="text-xs text-slate-600 line-clamp-2 mt-0.5 leading-relaxed">
+                                                            {n.message}
+                                                        </p>
+                                                        <p className="text-[10px] text-slate-400 mt-1">
+                                                            {formatNotificationDate(n.createdAt)}
+                                                        </p>
+                                                    </div>
                                                 </div>
                                             </div>
-                                        </div>
-                                    ))}
+                                        );
+                                    })}
                                 </div>
                             )}
+                        </div>
+
+                        <div className="p-2.5 bg-slate-50 border-t border-slate-100 text-center">
+                            <Link
+                                href="/notifications"
+                                onClick={() => setIsOpen(false)}
+                                className="inline-flex items-center gap-1.5 text-xs font-bold text-indigo-600 hover:text-indigo-800 py-1 px-3 rounded-lg hover:bg-indigo-50 transition-colors"
+                            >
+                                ดูการแจ้งเตือนทั้งหมด
+                                <i className="fa-solid fa-arrow-right text-[10px]"></i>
+                            </Link>
                         </div>
                     </motion.div>
                 )}

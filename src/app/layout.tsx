@@ -1,12 +1,20 @@
 import type { Metadata, Viewport } from "next";
+import { Anuphan } from "next/font/google";
 import Script from "next/script";
 import "./globals.css";
+
+const anuphan = Anuphan({
+  subsets: ["thai", "latin"],
+  variable: "--font-anuphan",
+  display: "swap",
+});
 import OfflineDetector from "@/components/OfflineDetector";
 import PwaRegistrar from "@/components/PwaRegistrar";
 import PwaInstallPrompt from "@/components/PwaInstallPrompt";
 import IosPwaGuideModal from "@/components/IosPwaGuideModal";
 import LayoutContent from "@/components/LayoutContent";
 import AuthProviderWrapper from "@/components/AuthProviderWrapper";
+import { NotificationProvider } from "@/context/NotificationContext";
 import QueueAlertModal from "@/components/QueueAlertModal";
 import { Toaster } from "sonner";
 import ImmigrationCheckpointGuard from "@/components/ImmigrationCheckpointGuard";
@@ -43,14 +51,8 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="th" className="h-full antialiased" data-theme="light" style={{colorScheme: "light"}} suppressHydrationWarning>
+    <html lang="th" className={`${anuphan.variable} h-full antialiased`} data-theme="light" style={{colorScheme: "light"}} suppressHydrationWarning>
       <head>
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
-        <link
-          href="https://fonts.googleapis.com/css2?family=Anuphan:wght@300;400;500;600;700&display=swap"
-          rel="stylesheet"
-        />
         <link
           rel="stylesheet"
           href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css"
@@ -75,12 +77,14 @@ export default function RootLayout({
         <IosPwaGuideModal />
         <OfflineDetector />
         <AuthProviderWrapper>
-          <ImmigrationCheckpointGuard>
-            <QueueAlertModal />
-            <LayoutContent>
-              {children}
-            </LayoutContent>
-          </ImmigrationCheckpointGuard>
+          <NotificationProvider>
+            <ImmigrationCheckpointGuard>
+              <QueueAlertModal />
+              <LayoutContent>
+                {children}
+              </LayoutContent>
+            </ImmigrationCheckpointGuard>
+          </NotificationProvider>
         </AuthProviderWrapper>
         <Toaster
           position="top-center"

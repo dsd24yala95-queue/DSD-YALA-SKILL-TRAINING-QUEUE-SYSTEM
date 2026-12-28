@@ -49,3 +49,5 @@ prisma/*.db
 /dist/
 .vinext/
 .cloudflare/
+# Applicant personal data exports (PDPA)
+App_Data/

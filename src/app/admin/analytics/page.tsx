@@ -50,7 +50,7 @@ export default function AdminAnalyticsPage() {
         try {
             const res = await fetch("/api/admin/analytics");
             if (!res.ok) throw new Error("Failed to load analytics");
-            const result = await res.json();
+            const result = (await res.json()) as AnalyticsData;
             setData(result);
         } catch {
             toast.error("ไม่สามารถโหลดข้อมูลสถิติได้");
@@ -63,7 +63,7 @@ export default function AdminAnalyticsPage() {
         try {
             const res = await fetch("/api/csat");
             if (res.ok) {
-                const result = await res.json();
+                const result = (await res.json()) as CsatStats;
                 setCsat(result);
             }
         } catch {}

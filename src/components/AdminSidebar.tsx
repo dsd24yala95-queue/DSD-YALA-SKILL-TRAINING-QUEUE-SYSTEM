@@ -12,8 +12,9 @@ interface MenuItem {
     href: string;
     icon: string;
     label: string;
-    badgeKey?: "pendingQueues" | "unreadChats";
+    badgeKey?: "pendingQueues" | "unreadChats" | "newDeployments";
     accentColor?: string;
+    superAdminOnly?: boolean;
 }
 
 interface MenuGroup {
@@ -57,6 +58,7 @@ const MENU_GROUPS: MenuGroup[] = [
             { href: "/admin/analytics", icon: "fa-chart-line", label: "สถิติและวิเคราะห์" },
             { href: "/admin/report", icon: "fa-file-lines", label: "รายงานสรุปผล" },
             { href: "/admin/export-json", icon: "fa-file-code", label: "ส่งออก DSD JSON", accentColor: "text-[#F5C451]" },
+            { href: "/admin/deployments", icon: "fa-map-location-dot", label: "เครือข่ายทั่วประเทศ", badgeKey: "newDeployments", accentColor: "text-amber-300", superAdminOnly: true },
             { href: "/admin/officers", icon: "fa-user-shield", label: "จัดการเจ้าหน้าที่" },
         ],
     },
@@ -75,10 +77,12 @@ export default function AdminSidebar() {
     const [exportJsonOpen, setExportJsonOpen] = useState(false);
     const [courses, setCourses] = useState<{ id: string; name: string }[]>([]);
     const [branches, setBranches] = useState<{ id: string; name: string }[]>([]);
-    const [badges, setBadges] = useState<{ pendingQueues: number; unreadChats: number }>({
+    const [badges, setBadges] = useState<{ pendingQueues: number; unreadChats: number; newDeployments: number }>({
         pendingQueues: 0,
         unreadChats: 0,
+        newDeployments: 0,
     });
+    const isSuperAdmin = Boolean(user?.role?.split(",").map((r) => r.trim()).includes("admin"));
     const profileRef = useRef<HTMLDivElement>(null);
 
     useEffect(() => {
@@ -116,22 +120,31 @@ export default function AdminSidebar() {
 
         const fetchBadges = async () => {
             try {
-                const [statsRes, chatRes] = await Promise.all([
+                const requests: Promise<Response>[] = [
                     fetch("/api/admin/stats"),
                     fetch("/api/admin/line-chat"),
-                ]);
+                ];
+                if (isSuperAdmin) {
+                    requests.push(fetch("/api/admin/deployments"));
+                }
+                const [statsRes, chatRes, depRes] = await Promise.all(requests);
                 if (!active) return;
                 let pendingQueues = 0;
                 let unreadChats = 0;
-                if (statsRes.ok) {
+                let newDeployments = 0;
+                if (statsRes?.ok) {
                     const s: any = await statsRes.json();
                     pendingQueues = Number(s?.queueStats?.pending || 0);
                 }
-                if (chatRes.ok) {
+                if (chatRes?.ok) {
                     const c: any = await chatRes.json();
                     unreadChats = Number(c?.totalUnread || 0);
                 }
-                setBadges({ pendingQueues, unreadChats });
+                if (depRes?.ok) {
+                    const d: any = await depRes.json();
+                    newDeployments = Number(d?.summary?.newLast7DaysCount || 0);
+                }
+                setBadges({ pendingQueues, unreadChats, newDeployments });
             } catch {
                 // Silent error
             }
@@ -144,7 +157,7 @@ export default function AdminSidebar() {
             active = false;
             clearInterval(interval);
         };
-    }, []);
+    }, [isSuperAdmin]);
 
     useEffect(() => {
         const handleGlobalKeyDown = (e: KeyboardEvent) => {
@@ -205,7 +218,7 @@ export default function AdminSidebar() {
     const displaySub = profile?.phoneNumber || user?.phoneNumber || "สพร.24 ยะลา";
     const roleLabel = user?.role?.includes("admin") ? "Super Admin" : "เจ้าหน้าที่ สพร.24";
 
-    const getBadgeCount = (key?: "pendingQueues" | "unreadChats") => {
+    const getBadgeCount = (key?: "pendingQueues" | "unreadChats" | "newDeployments") => {
         if (!key) return 0;
         return badges[key] || 0;
     };
@@ -213,7 +226,7 @@ export default function AdminSidebar() {
     return (
         <>
             {/* 📱 Mobile & Tablet Top Bar */}
-            <div className="lg:hidden bg-gradient-to-r from-[#071B3A] via-[#123B70] to-[#071B3A] text-white px-4 py-3 flex items-center justify-between border-b border-[#D9A62E]/35 sticky top-0 z-40 shadow-md">
+            <div className="lg:hidden print:hidden bg-gradient-to-r from-[#071B3A] via-[#123B70] to-[#071B3A] text-white px-4 py-3 flex items-center justify-between border-b border-[#D9A62E]/35 sticky top-0 z-40 shadow-md">
                 <Link href="/admin" className="flex items-center gap-2.5 min-w-0">
                     <div className="w-9 h-9 rounded-full bg-white p-1 flex items-center justify-center shadow-sm ring-2 ring-[#F5C451]/85 shrink-0">
                         <img src="/brand/dsd-emblem-gold.png" alt="DSD Yala Seal" className="w-full h-full object-contain" />
@@ -239,7 +252,7 @@ export default function AdminSidebar() {
             {/* 📱 Mobile Drawer */}
             <AnimatePresence>
                 {mobileOpen && (
-                    <div className="lg:hidden fixed inset-0 z-50 flex">
+                    <div className="lg:hidden fixed inset-0 z-[70] flex">
                         <motion.div
                             initial={{ opacity: 0 }}
                             animate={{ opacity: 1 }}
@@ -282,7 +295,7 @@ export default function AdminSidebar() {
                                             {group.title}
                                         </p>
                                         <div className="space-y-1">
-                                            {group.items.map((item) => {
+                                            {group.items.filter((i) => !i.superAdminOnly || isSuperAdmin).map((item) => {
                                                 const isActive = pathname === item.href;
                                                 const isExportJson = item.href === "/admin/export-json";
                                                 const badgeCount = getBadgeCount(item.badgeKey);
@@ -384,7 +397,7 @@ export default function AdminSidebar() {
                             </nav>
 
                             {/* Drawer Bottom */}
-                            <div className="px-3 py-3 border-t border-white/10 space-y-1">
+                            <div className="px-3 py-3 pb-6 border-t border-white/10 space-y-1">
                                 <Link
                                     href="/"
                                     onClick={() => setMobileOpen(false)}
@@ -411,7 +424,7 @@ export default function AdminSidebar() {
 
             {/* 💻 Desktop Royal Navy & Gold Sidebar (+10% Anuphan Typography) */}
             <aside
-                className={`hidden lg:flex bg-gradient-to-b from-[#071B3A] via-[#123B70] to-[#071B3A] min-h-screen flex-col shrink-0 border-r border-[#D9A62E]/25 sticky top-0 h-screen transition-all duration-300 shadow-[4px_0_24px_rgba(7,27,58,0.18)] ${
+                className={`hidden lg:flex print:hidden bg-gradient-to-b from-[#071B3A] via-[#123B70] to-[#071B3A] min-h-screen flex-col shrink-0 border-r border-[#D9A62E]/25 sticky top-0 h-screen transition-all duration-300 shadow-[4px_0_24px_rgba(7,27,58,0.18)] ${
                     isCollapsed ? "w-[78px] px-2.5 py-4" : "w-[266px] px-3.5 py-4"
                 }`}
             >
@@ -473,7 +486,7 @@ export default function AdminSidebar() {
                             )}
 
                             <div className="space-y-1">
-                                {group.items.map((item) => {
+                                {group.items.filter((i) => !i.superAdminOnly || isSuperAdmin).map((item) => {
                                     const isActive = pathname === item.href;
                                     const isExportJson = item.href === "/admin/export-json";
                                     const badgeCount = getBadgeCount(item.badgeKey);

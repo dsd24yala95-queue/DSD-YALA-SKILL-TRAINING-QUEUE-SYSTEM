@@ -4,8 +4,9 @@ import type { NextRequest } from "next/server";
 import { env } from "cloudflare:workers";
 
 export const SESSION_COOKIE_NAME = "dsd.session-token";
-export const MAX_SESSION_SECONDS = 1 * 60 * 60; // 1 hour
-export const FORCE_RELOGIN_SECONDS = 8 * 60 * 60; // 8 hours
+export const MAX_SESSION_SECONDS = 1 * 60 * 60; // 1 hour (Staff/Admin)
+export const MEMBER_SESSION_SECONDS = 24 * 60 * 60; // 24 hours (Member)
+export const FORCE_RELOGIN_SECONDS = 24 * 60 * 60; // 24 hours max age
 
 export interface SessionUser {
     id: string;
@@ -32,6 +33,7 @@ function getSecretKey(): Uint8Array {
 
 export async function signSessionToken(user: SessionUser): Promise<string> {
     const now = Math.floor(Date.now() / 1000);
+    const ttl = user.role === "member" ? MEMBER_SESSION_SECONDS : MAX_SESSION_SECONDS;
     return new SignJWT({
         id: user.id,
         role: user.role,
@@ -46,7 +48,7 @@ export async function signSessionToken(user: SessionUser): Promise<string> {
     })
         .setProtectedHeader({ alg: "HS256" })
         .setIssuedAt(now)
-        .setExpirationTime(now + MAX_SESSION_SECONDS)
+        .setExpirationTime(now + ttl)
         .sign(getSecretKey());
 }
 

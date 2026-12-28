@@ -10,7 +10,7 @@ const services = [
         title: "ฝึกอบรม",
         desc: "ค้นหาหลักสูตรและสมัครเข้าร่วมการฝึกอบรมพัฒนาฝีมือ",
         color: "from-blue-400 to-blue-600",
-        href: "/booking",
+        href: "/training",
         actionText: "ดูหลักสูตรทั้งหมด"
     },
     {
@@ -18,7 +18,7 @@ const services = [
         title: "ทดสอบมาตรฐาน",
         desc: "ตรวจสอบและจองคิวการทดสอบมาตรฐานฝีมือแรงงาน",
         color: "from-purple-400 to-purple-600",
-        href: "/booking",
+        href: "/testing",
         actionText: "ดูประเภทการทดสอบ"
     },
     {

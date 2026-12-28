@@ -6,6 +6,7 @@ export default defineConfig({
     name: "dsd-yala-skill-queue",
     entrypoint: "vinext/server/fetch-handler",
     compatibilityDate: "2026-11-27",
+    compatibilityFlags: ["nodejs_compat"],
     assets: {
       htmlHandling: "none",
       notFoundHandling: "none",
@@ -14,6 +15,9 @@ export default defineConfig({
     env: {
       ASSETS: bindings.assets(),
       IMAGES: bindings.images(),
+      HYPERDRIVE: bindings.hyperdrive({
+        id: "428461bc63fa4ea5b7d0fa72e501f06e",
+      }),
     },
   }),
 });

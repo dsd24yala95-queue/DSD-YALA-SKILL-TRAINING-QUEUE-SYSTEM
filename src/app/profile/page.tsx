@@ -64,6 +64,7 @@ export default function ProfilePage() {
     const [notiLoading, setNotiLoading] = useState(false);
     const [calendarLoading, setCalendarLoading] = useState<string | null>(null);
     const [clearingCache, setClearingCache] = useState(false);
+    const [previewSlip, setPreviewSlip] = useState<{ url: string; amount?: number | null; transRef?: string | null; itemName?: string } | null>(null);
 
     // LINE OA State
     const [lineStatus, setLineStatus] = useState<{ isLinked: boolean; lineUserId: string | null } | null>(null);
@@ -643,6 +644,25 @@ export default function ProfilePage() {
                                                     </div>
                                                     <div className="self-stretch sm:self-center flex sm:flex-col items-end justify-between sm:justify-center gap-2 pt-3 sm:pt-0 border-t border-white/5 sm:border-0">
                                                         {getStatusBadge(item.status)}
+                                                        {item.slipUrl && (
+                                                            <button
+                                                                type="button"
+                                                                onClick={() =>
+                                                                    setPreviewSlip({
+                                                                        url: item.slipUrl!,
+                                                                        amount: item.slipAmount,
+                                                                        transRef: item.slipTransRef,
+                                                                        itemName: item.itemName,
+                                                                    })
+                                                                }
+                                                                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/30 text-emerald-300 text-[11px] font-bold transition-colors"
+                                                            >
+                                                                <i className="fa-solid fa-receipt"></i>
+                                                                <span>
+                                                                    ชำระแล้ว{item.slipAmount ? ` ฿${item.slipAmount.toLocaleString()}` : ""} • ดูสลิป
+                                                                </span>
+                                                            </button>
+                                                        )}
                                                     </div>
                                                 </div>
                                             ))}
@@ -665,6 +685,56 @@ export default function ProfilePage() {
                     </div>
                 </div>
             </motion.div>
+
+            {/* Slip Lightbox Modal */}
+            <AnimatePresence>
+                {previewSlip && (
+                    <motion.div
+                        initial={{ opacity: 0 }}
+                        animate={{ opacity: 1 }}
+                        exit={{ opacity: 0 }}
+                        onClick={() => setPreviewSlip(null)}
+                        className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm"
+                    >
+                        <motion.div
+                            initial={{ scale: 0.94, opacity: 0 }}
+                            animate={{ scale: 1, opacity: 1 }}
+                            exit={{ scale: 0.94, opacity: 0 }}
+                            onClick={(e) => e.stopPropagation()}
+                            className="bg-slate-900 border border-white/15 rounded-3xl max-w-md w-full p-5 shadow-2xl text-white"
+                        >
+                            <div className="flex items-center justify-between mb-3">
+                                <div>
+                                    <h4 className="font-bold text-sm">หลักฐานสลิปโอนค่าสมัครทดสอบ</h4>
+                                    {previewSlip.itemName && (
+                                        <p className="text-[11px] text-slate-400 truncate max-w-[260px]">{previewSlip.itemName}</p>
+                                    )}
+                                </div>
+                                <button
+                                    type="button"
+                                    onClick={() => setPreviewSlip(null)}
+                                    className="w-8 h-8 rounded-xl bg-white/10 hover:bg-white/20 flex items-center justify-center"
+                                >
+                                    <i className="fa-solid fa-xmark"></i>
+                                </button>
+                            </div>
+                            <div className="rounded-2xl overflow-hidden bg-black/50 border border-white/10 max-h-[65vh] flex items-center justify-center">
+                                <img
+                                    src={previewSlip.url}
+                                    alt="สลิปโอนเงินค่าสมัครทดสอบ"
+                                    className="max-h-[65vh] w-auto object-contain"
+                                />
+                            </div>
+                            <div className="mt-3 flex items-center justify-between text-xs text-slate-300">
+                                <span>ยอดเงิน: <strong className="text-emerald-300">{previewSlip.amount ? `฿${previewSlip.amount.toLocaleString()}` : "-"}</strong></span>
+                                {previewSlip.transRef && (
+                                    <span className="truncate max-w-[200px]">Ref: <code className="text-blue-300">{previewSlip.transRef}</code></span>
+                                )}
+                            </div>
+                        </motion.div>
+                    </motion.div>
+                )}
+            </AnimatePresence>
 
             {/* Line Connect Modal */}
             <LineConnectModal

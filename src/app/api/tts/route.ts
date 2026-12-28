@@ -10,6 +10,9 @@ export async function GET(req: Request) {
 
     try {
         const cleanText = text.trim();
+        if (cleanText.length > 300) {
+            return NextResponse.json({ error: "Text too long (max 300 chars)" }, { status: 400 });
+        }
         const encodedText = encodeURIComponent(cleanText);
         const ttsUrl = `https://translate.google.com/translate_tts?ie=UTF-8&q=${encodedText}&tl=th&client=tw-ob`;
 
