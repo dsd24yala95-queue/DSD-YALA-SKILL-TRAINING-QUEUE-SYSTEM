@@ -82,7 +82,7 @@ export default function AdminSidebar() {
         unreadChats: 0,
         newDeployments: 0,
     });
-    const isSuperAdmin = Boolean(user?.role?.split(",").map((r) => r.trim()).includes("admin"));
+    const isSuperAdmin = Boolean(user?.role?.split(",").map((r: string) => r.trim()).includes("admin"));
     const profileRef = useRef<HTMLDivElement>(null);
 
     useEffect(() => {

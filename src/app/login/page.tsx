@@ -92,15 +92,8 @@ export default function LoginPage() {
             if (res?.error) {
                 setFieldError("both");
                 setShakeKey((k) => k + 1);
-                if (res.error.includes("ไม่พบประวัติ")) {
-                    toast.error(res.error, { id: toastId });
-                    setTimeout(() => {
-                        router.push(`/register?phone=${phone}`);
-                    }, 1800);
-                } else {
-                    setError(res.error);
-                    toast.error(res.error, { id: toastId });
-                }
+                setError(res.error);
+                toast.error(res.error, { id: toastId });
             } else {
                 setLoginSuccess(true);
                 toast.success("เข้าสู่ระบบสำเร็จแล้ว!", { id: toastId });

@@ -2,6 +2,11 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import bcrypt from "bcryptjs";
 import { pushMessage } from "@/lib/services/line-service";
+import {
+    MEMBER_SESSION_SECONDS,
+    SESSION_COOKIE_NAME,
+    signSessionToken,
+} from "@/lib/auth-session";
 
 export async function POST(req: Request) {
     try {
@@ -55,7 +60,37 @@ export async function POST(req: Request) {
             }).catch(e => console.error("Error pushing welcome LINE message:", e));
         }
 
-        return NextResponse.json({ success: true, user: { id: user.id, phoneNumber: user.phoneNumber, memberId: user.memberId } });
+        // Sign session cookie directly so newly registered members are logged in immediately
+        const token = await signSessionToken({
+            id: user.id,
+            role: user.role,
+            department: user.department ?? null,
+            phoneNumber: user.phoneNumber || cleanPhone,
+            idCard: user.idCard ?? null,
+            email: user.email ?? null,
+            name: user.fullName ?? null,
+            memberId: user.memberId ?? null,
+            mustChangePassword: false,
+        });
+
+        const response = NextResponse.json({
+            success: true,
+            authenticated: true,
+            user: {
+                id: user.id,
+                phoneNumber: user.phoneNumber,
+                memberId: user.memberId,
+                fullName: user.fullName,
+            },
+        });
+        response.cookies.set(SESSION_COOKIE_NAME, token, {
+            httpOnly: true,
+            sameSite: "lax",
+            path: "/",
+            secure: process.env.NODE_ENV === "production",
+            maxAge: MEMBER_SESSION_SECONDS,
+        });
+        return response;
     } catch (error: any) {
         return NextResponse.json({ error: error.message }, { status: 500 });
     }

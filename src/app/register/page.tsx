@@ -6,7 +6,7 @@ import Link from "next/link";
 import { buildProfileJson } from "@/lib/jsonEngine";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { signIn } from "@/lib/auth-client";
+import { useSession } from "@/lib/auth-client";
 import { SOUTHERN_ADDRESS_DB } from "@/lib/addressDb";
 import ThaiBirthDateInput from "@/components/shared/ThaiBirthDateInput";
 import ThaiIdOcrButton from "@/components/shared/ThaiIdOcrButton";
@@ -179,6 +179,7 @@ export default function RegisterPage() {
     const [formData, setFormData] = useState<FormData>(initialFormData);
     const [loading, setLoading] = useState(false);
     const router = useRouter();
+    const { update: refreshSession } = useSession();
 
     useEffect(() => {
         if (typeof window !== "undefined") {
@@ -426,16 +427,8 @@ export default function RegisterPage() {
                 throw new Error(data.error || "ไม่สามารถลงทะเบียนได้");
             }
 
-            // After successful registration, sign in automatically
-            const signInRes = await signIn("credentials", {
-                redirect: false,
-                phoneNumber: formData.reg_telephone,
-                password: "123456"
-            });
-
-            if (signInRes?.error) {
-                throw new Error("ลงทะเบียนสำเร็จ แต่เข้าสู่ระบบอัตโนมัติล้มเหลว กรุณาเข้าสู่ระบบด้วยตนเอง");
-            }
+            // Register API sets HttpOnly session cookie directly — just refresh client session state
+            await refreshSession();
 
             toast.success("ลงทะเบียนสำเร็จแล้ว! กำลังเตรียมจองคิว...", { id: toastId });
             router.push("/booking");

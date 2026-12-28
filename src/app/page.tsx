@@ -88,7 +88,7 @@ export default function Home() {
         <div className="min-h-screen bg-white font-sans flex flex-col pb-20 md:pb-0">
             
             {/* --- HERO SECTION --- */}
-            <div className="relative bg-[#0F172A] overflow-hidden min-h-[90vh] md:min-h-[85vh] flex items-center pt-10">
+            <div className="relative bg-[#0F172A] overflow-hidden min-h-[90vh] md:min-h-[85vh] flex items-center pt-24 md:pt-28">
                 {/* Full Background Image */}
                 <div className="absolute inset-0 z-0">
                     <Image 
@@ -100,8 +100,8 @@ export default function Home() {
                         priority
                     />
                     {/* Gradient Overlay to ensure text readability */}
-                    <div className="absolute inset-0 bg-gradient-to-r from-[#0F172A]/60 via-[#0F172A]/20 to-transparent"></div>
-                    <div className="absolute inset-0 bg-gradient-to-t from-[#0F172A]/40 via-transparent to-transparent"></div>
+                    <div className="absolute inset-0 bg-gradient-to-r from-[#0F172A]/85 via-[#0F172A]/50 to-transparent"></div>
+                    <div className="absolute inset-0 bg-gradient-to-t from-[#0F172A]/50 via-transparent to-transparent"></div>
                 </div>
 
                 {/* Pattern Overlay */}
@@ -114,10 +114,10 @@ export default function Home() {
                     </svg>
                 </div>
 
-                <div className="max-w-7xl mx-auto w-full relative z-20 flex flex-col md:flex-row items-center justify-between px-4 sm:px-6 lg:px-8 pb-32">
+                <div className="max-w-7xl mx-auto w-full relative z-20 flex flex-col md:flex-row items-center justify-between px-4 sm:px-6 lg:px-8 pb-36 md:pb-44">
                     
                     {/* Left Content */}
-                    <div className="w-full md:w-[55%] pt-10 md:pt-0 flex flex-col justify-center text-left">
+                    <div className="w-full md:w-[55%] pt-4 md:pt-0 flex flex-col justify-center text-left">
                         {/* Tag */}
                         <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/10 border border-white/20 text-xs font-bold text-white mb-6 w-max backdrop-blur-md shadow-lg shadow-black/20">
                             <div className="w-2.5 h-2.5 bg-[#FBBF24] rounded-full shadow-[0_0_8px_#fbbf24]"></div>
@@ -133,7 +133,7 @@ export default function Home() {
                             <span className="text-[#2563EB]">ยะลา</span>
                         </h2>
 
-                        <p className="text-xs sm:text-base text-slate-300 mb-8 max-w-lg leading-relaxed drop-shadow">
+                        <p className="text-xs sm:text-base text-slate-100 mb-8 max-w-lg leading-relaxed drop-shadow">
                             ระบบรับสมัครและจองคิวการพัฒนาฝีมือแรงงาน เพื่อยกระดับทักษะและมาตรฐานแรงงานไทยสู่มาตรฐานสากล
                         </p>
 
@@ -166,12 +166,12 @@ export default function Home() {
 
                         {/* Admin Link */}
                         <div className="mt-8 flex flex-col items-center max-w-md">
-                            <div className="flex items-center gap-4 w-full mb-4 opacity-50">
-                                <div className="h-px bg-slate-500 flex-1"></div>
-                                <span className="text-xs text-slate-300 uppercase tracking-widest drop-shadow">สำหรับเจ้าหน้าที่</span>
-                                <div className="h-px bg-slate-500 flex-1"></div>
+                            <div className="flex items-center gap-4 w-full mb-3 opacity-80">
+                                <div className="h-px bg-slate-300/60 flex-1"></div>
+                                <span className="text-xs text-slate-100 font-semibold uppercase tracking-widest drop-shadow">สำหรับเจ้าหน้าที่</span>
+                                <div className="h-px bg-slate-300/60 flex-1"></div>
                             </div>
-                            <Link href="/login/admin" className="text-slate-300 hover:text-white text-sm font-semibold flex items-center gap-2 transition-colors drop-shadow">
+                            <Link href="/login/admin" className="text-white/90 hover:text-white text-sm font-bold flex items-center gap-2 transition-colors drop-shadow">
                                 <i className="fa-solid fa-user-shield"></i> เข้าสู่ระบบ Admin
                             </Link>
                         </div>

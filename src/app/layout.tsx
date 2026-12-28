@@ -88,6 +88,8 @@ export default function RootLayout({
         </AuthProviderWrapper>
         <Toaster
           position="top-center"
+          offset={88}
+          mobileOffset={88}
           richColors
           toastOptions={{
             style: {

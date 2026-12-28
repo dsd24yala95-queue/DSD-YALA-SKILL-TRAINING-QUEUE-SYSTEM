@@ -107,7 +107,7 @@ function formatThaiDateTime(iso: string) {
 
 export default function AdminDeploymentsPage() {
     const { user, loading: authLoading } = useAuth();
-    const isSuperAdmin = Boolean(user?.role?.split(",").map((r) => r.trim()).includes("admin"));
+    const isSuperAdmin = Boolean(user?.role?.split(",").map((r: string) => r.trim()).includes("admin"));
 
     const [data, setData] = useState<DeploymentsResponse | null>(null);
     const [loading, setLoading] = useState(true);
