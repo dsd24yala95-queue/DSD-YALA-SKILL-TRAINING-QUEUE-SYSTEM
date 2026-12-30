@@ -379,7 +379,13 @@ export default function AdminWalkInPage() {
                         ลงทะเบียนประชาชน ออกบัตรคิวอัตโนมัติ สพร.24 ยะลา
                     </p>
                 </div>
-                <div className="flex items-center gap-3">
+                <div className="flex flex-wrap items-center gap-2.5">
+                    <Link
+                        href={`/admin/import-json?tab=applicants&type=${bookingType}${selectedItemId ? `&itemId=${encodeURIComponent(selectedItemId)}` : ""}`}
+                        className="flex items-center gap-2 px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-2xl text-xs sm:text-sm font-bold transition-all shadow-sm shadow-emerald-500/20"
+                    >
+                        <i className="fa-solid fa-file-import"></i> นำเข้า JSON
+                    </Link>
                     <Link
                         href="/admin/queue"
                         className="flex items-center gap-2 px-4.5 py-2.5 bg-white border border-slate-200 rounded-2xl text-xs sm:text-sm font-bold text-slate-700 hover:bg-slate-50 transition-all shadow-sm"
