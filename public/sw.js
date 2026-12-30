@@ -1,7 +1,7 @@
 // public/sw.js
 importScripts('https://storage.googleapis.com/workbox-cdn/releases/7.3.0/workbox-sw.js');
 
-const CACHE_NAME = 'dsd-yala-pwa-20261230-050007';
+const CACHE_NAME = 'dsd-yala-pwa-20261230-083711';
 const OFFLINE_URL = '/offline';
 
 // Configure Workbox
@@ -82,6 +82,11 @@ self.addEventListener('install', (event) => {
         OFFLINE_URL,
         '/manifest.json',
         '/favicon.ico',
+        '/icon-192.png',
+        '/icon-192-maskable.png',
+        '/icon-512.png',
+        '/icon-512-maskable.png',
+        '/apple-touch-icon.png',
         '/logo-seal.png',
         '/logo-dsd.png',
       ]);
