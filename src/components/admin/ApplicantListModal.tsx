@@ -30,6 +30,7 @@ interface ApplicantListModalProps {
     toDate?: string;
     durationDays?: number;
     locationName?: string;
+    levels?: string;
 }
 
 const STATUS_MAP: { [key: string]: { label: string; cls: string } } = {
@@ -71,6 +72,7 @@ export default function ApplicantListModal({
     toDate,
     durationDays,
     locationName,
+    levels,
 }: ApplicantListModalProps) {
     const [applicants, setApplicants] = useState<Applicant[]>([]);
     const [loading, setLoading] = useState(true);
@@ -263,14 +265,26 @@ export default function ApplicantListModal({
                                                     phoneNumber: a.memberPhone,
                                                     profileJson: a.profileJson,
                                                 })),
-                                                {
-                                                    department: locationName || "สถาบันพัฒนาฝีมือแรงงาน 24 ยะลา",
-                                                    coursename: itemName,
-                                                    regist_training: itemType === "training" ? Number(trainingType) : 2,
-                                                    regist_training_hours: itemType === "training" ? trainingHours : "",
-                                                    fromDate: fromDate || null,
-                                                    toDate: toDate || null,
-                                                }
+                                                itemType === "test"
+                                                    ? {
+                                                          formType: "test",
+                                                          department: locationName || "สถาบันพัฒนาฝีมือแรงงาน 24 ยะลา",
+                                                          coursename: itemName,
+                                                          regist_testing: 1,
+                                                          regist_testing_title: itemName,
+                                                          regist_testing_level: levels || "",
+                                                          fromDate: fromDate || null,
+                                                          toDate: toDate || null,
+                                                      }
+                                                    : {
+                                                          formType: "training",
+                                                          department: locationName || "สถาบันพัฒนาฝีมือแรงงาน 24 ยะลา",
+                                                          coursename: itemName,
+                                                          regist_training: Number(trainingType),
+                                                          regist_training_hours: trainingHours,
+                                                          fromDate: fromDate || null,
+                                                          toDate: toDate || null,
+                                                      }
                                             );
                                             toast.success(`ดาวน์โหลดใบสมัคร PDF (${targets.length} คน) สำเร็จ!`, { id: tId });
                                         } catch (err: unknown) {
@@ -278,7 +292,13 @@ export default function ApplicantListModal({
                                         }
                                     }}
                                     className="px-3.5 py-2 bg-rose-600 hover:bg-rose-700 text-white rounded-xl text-xs font-bold transition-all shadow-sm flex items-center gap-1.5"
-                                    title={selectedIds.size > 0 ? "ดาวน์โหลดใบสมัคร PDF เฉพาะคนที่เลือก" : "ดาวน์โหลดใบสมัคร PDF 2 หน้าครบทุกคน"}
+                                    title={
+                                        selectedIds.size > 0
+                                            ? "ดาวน์โหลดใบสมัคร PDF เฉพาะคนที่เลือก"
+                                            : itemType === "test"
+                                              ? "ดาวน์โหลดใบสมัครทดสอบ F-SDD-01 ครบทุกคน"
+                                              : "ดาวน์โหลดใบสมัคร PDF 2 หน้าครบทุกคน"
+                                    }
                                 >
                                     <i className="fa-solid fa-file-pdf"></i>
                                     {selectedIds.size > 0 ? `พิมพ์ที่เลือก (${selectedIds.size}) PDF` : "ใบสมัครทั้งรุ่น (PDF)"}

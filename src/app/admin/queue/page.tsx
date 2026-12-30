@@ -822,16 +822,32 @@ export default function AdminQueuePage() {
                             if (targets.length === 0) return;
                             const tId = toast.loading(`กำลังสร้างใบสมัคร PDF (${targets.length} คน)...`);
                             try {
+                                const firstType = targets[0]?.type === "test" ? "test" : "training";
+                                const hasMixedTypes = targets.some(
+                                    (q) => (q.type === "test" ? "test" : "training") !== firstType
+                                );
+                                if (hasMixedTypes) {
+                                    toast.error("กรุณาเลือกเฉพาะงานฝึกอบรม หรือเฉพาะงานทดสอบ เพื่อแยกแบบฟอร์ม PDF ให้ถูกต้อง", { id: tId });
+                                    return;
+                                }
                                 await exportBatchApplicationPdf(
                                     targets.map((q) => ({
                                         fullName: q.memberName,
                                         phoneNumber: q.memberPhone,
                                         profileJson: q.profileJson,
                                     })),
-                                    {
-                                        coursename: targets[0]?.itemName || "ผู้สมัคร",
-                                        regist_training: targets[0]?.type === "training" ? 1 : 2,
-                                    }
+                                    firstType === "test"
+                                        ? {
+                                              formType: "test",
+                                              coursename: targets[0]?.itemName || "ผู้สมัคร",
+                                              regist_testing: 1,
+                                              regist_testing_title: targets[0]?.itemName || "",
+                                          }
+                                        : {
+                                              formType: "training",
+                                              coursename: targets[0]?.itemName || "ผู้สมัคร",
+                                              regist_training: 1,
+                                          }
                                 );
                                 toast.success(`ดาวน์โหลดใบสมัคร PDF (${targets.length} คน) สำเร็จ!`, { id: tId });
                             } catch (err: unknown) {
@@ -1095,10 +1111,18 @@ export default function AdminQueuePage() {
                                                                         phoneNumber: q.memberPhone,
                                                                         profileJson: q.profileJson,
                                                                     },
-                                                                    {
-                                                                        coursename: q.itemName,
-                                                                        regist_training: q.type === "training" ? 1 : 2,
-                                                                    }
+                                                                    q.type === "test"
+                                                                        ? {
+                                                                              formType: "test",
+                                                                              coursename: q.itemName,
+                                                                              regist_testing: 1,
+                                                                              regist_testing_title: q.itemName,
+                                                                          }
+                                                                        : {
+                                                                              formType: "training",
+                                                                              coursename: q.itemName,
+                                                                              regist_training: 1,
+                                                                          }
                                                                 );
                                                                 toast.success("เปิดใบสมัคร PDF แล้ว", { id: tId });
                                                             } catch (err: unknown) {
@@ -1106,7 +1130,7 @@ export default function AdminQueuePage() {
                                                             }
                                                         }}
                                                         className="px-2.5 py-1.5 rounded-xl bg-rose-50 text-rose-600 text-xs font-bold hover:bg-rose-100 transition-all flex items-center gap-1 border border-rose-200/70"
-                                                        title="พิมพ์ใบสมัคร PDF (2 หน้า)"
+                                                        title={q.type === "test" ? "พิมพ์ใบสมัครทดสอบ (F-SDD-01)" : "พิมพ์ใบสมัครฝึกอบรม PDF (2 หน้า)"}
                                                     >
                                                         <i className="fa-solid fa-file-pdf"></i>
                                                         <span>PDF</span>

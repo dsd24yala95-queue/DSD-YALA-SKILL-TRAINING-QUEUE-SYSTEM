@@ -27,6 +27,8 @@ interface MasterBranch {
     branchName: string;
     levels: string;
     maxQueue: number;
+    Date?: string;
+    DateEnd?: string;
     status: string;
 }
 
@@ -734,6 +736,7 @@ export default function AdminWalkInPage() {
                                                             profileJson: issuedTicket.user?.profileJson,
                                                         },
                                                         {
+                                                            formType: "training",
                                                             department: "สถาบันพัฒนาฝีมือแรงงาน 24 ยะลา",
                                                             coursename: issuedTicket.booking?.itemName || selectedCourse?.courseName || "",
                                                             regist_training: 1,
@@ -752,13 +755,49 @@ export default function AdminWalkInPage() {
                                             <i className="fa-solid fa-file-pdf"></i> พิมพ์ใบสมัคร PDF
                                         </button>
                                     ) : (
-                                        <button
-                                            type="button"
-                                            onClick={() => window.print()}
-                                            className="flex-1 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white font-bold text-xs border border-white/15 transition-all flex items-center justify-center gap-1.5"
-                                        >
-                                            <i className="fa-solid fa-print"></i> พิมพ์บัตรคิว
-                                        </button>
+                                        <>
+                                            <button
+                                                type="button"
+                                                onClick={async () => {
+                                                    const tId = toast.loading("กำลังสร้างใบสมัครทดสอบ (F-SDD-01)...");
+                                                    try {
+                                                        const selectedBranch = branches.find((b) => b.id === (issuedTicket.booking?.itemId || selectedItemId));
+                                                        await exportSingleApplicationPdf(
+                                                            {
+                                                                fullName: issuedTicket.user?.fullName,
+                                                                phoneNumber: issuedTicket.user?.phoneNumber,
+                                                                idCard: issuedTicket.user?.idCard,
+                                                                email: issuedTicket.user?.email,
+                                                                profileJson: issuedTicket.user?.profileJson,
+                                                            },
+                                                            {
+                                                                formType: "test",
+                                                                department: "สถาบันพัฒนาฝีมือแรงงาน 24 ยะลา",
+                                                                coursename: issuedTicket.booking?.itemName || selectedBranch?.branchName || "",
+                                                                regist_testing: 1,
+                                                                regist_testing_title: issuedTicket.booking?.itemName || selectedBranch?.branchName || "",
+                                                                regist_testing_level: selectedBranch?.levels || "",
+                                                                fromDate: selectedBranch?.Date || null,
+                                                                toDate: selectedBranch?.DateEnd || selectedBranch?.Date || null,
+                                                            }
+                                                        );
+                                                        toast.success("เปิดใบสมัครทดสอบ (F-SDD-01) สำเร็จ!", { id: tId });
+                                                    } catch (err: unknown) {
+                                                        toast.error(err instanceof Error ? err.message : "สร้าง PDF ไม่สำเร็จ", { id: tId });
+                                                    }
+                                                }}
+                                                className="flex-1 py-2.5 rounded-xl bg-rose-500/90 hover:bg-rose-600 text-white font-bold text-xs transition-all flex items-center justify-center gap-1.5 shadow-sm"
+                                            >
+                                                <i className="fa-solid fa-file-pdf"></i> ใบสมัคร (F-SDD-01)
+                                            </button>
+                                            <button
+                                                type="button"
+                                                onClick={() => window.print()}
+                                                className="flex-1 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white font-bold text-xs border border-white/15 transition-all flex items-center justify-center gap-1.5"
+                                            >
+                                                <i className="fa-solid fa-print"></i> พิมพ์บัตรคิว
+                                            </button>
+                                        </>
                                     )}
                                     <button
                                         type="button"

@@ -52,6 +52,7 @@ export default function AdminTestingPage() {
         fromDate?: string;
         toDate?: string;
         locationName?: string;
+        levels?: string;
     } | null>(null);
 
     const loadBranches = useCallback(async () => {
@@ -284,6 +285,7 @@ export default function AdminTestingPage() {
                                         fromDate: b.Date,
                                         toDate: b.DateEnd,
                                         locationName: b.LocationName,
+                                        levels: b.levels,
                                     })}
                                     className="bg-white rounded-2xl border border-slate-100 shadow-sm p-5 hover:shadow-md hover:border-indigo-200 hover:-translate-y-0.5 transition-all group flex flex-col justify-between cursor-pointer"
                                 >
@@ -378,6 +380,7 @@ export default function AdminTestingPage() {
                                         fromDate: b.Date,
                                         toDate: b.DateEnd,
                                         locationName: b.LocationName,
+                                        levels: b.levels,
                                     })}
                                         className="py-2 px-3 rounded-xl bg-indigo-50 text-indigo-700 hover:bg-indigo-100 text-xs font-bold transition-all flex items-center gap-1.5 border border-indigo-200/60 shadow-sm"
                                         title="ดูรายชื่อผู้สมัครและพิมพ์ใบเซ็นชื่อ"
@@ -591,6 +594,7 @@ export default function AdminTestingPage() {
                 fromDate={applicantModalTarget?.fromDate}
                 toDate={applicantModalTarget?.toDate}
                 locationName={applicantModalTarget?.locationName}
+                levels={applicantModalTarget?.levels}
             />
 
             {/* Payment Config Modal */}
