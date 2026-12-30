@@ -175,6 +175,12 @@ export default function AdminTestingPage() {
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+                    <Link
+                        href="/admin/import-json?tab=master&type=test"
+                        className="flex items-center justify-center gap-2 px-4 py-2.5 bg-white hover:bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-2xl text-xs sm:text-sm font-bold shadow-xs transition-all active:scale-95"
+                    >
+                        <i className="fa-solid fa-file-import"></i> นำเข้า JSON
+                    </Link>
                     <button
                         onClick={() => setPaymentConfigOpen(true)}
                         className="flex items-center justify-center gap-2 px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-2xl text-xs sm:text-sm font-bold shadow-md shadow-emerald-500/20 transition-all active:scale-95"

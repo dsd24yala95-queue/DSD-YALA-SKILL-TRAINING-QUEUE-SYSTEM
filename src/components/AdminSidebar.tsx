@@ -57,6 +57,7 @@ const MENU_GROUPS: MenuGroup[] = [
         items: [
             { href: "/admin/analytics", icon: "fa-chart-line", label: "สถิติและวิเคราะห์" },
             { href: "/admin/report", icon: "fa-file-lines", label: "รายงานสรุปผล" },
+            { href: "/admin/import-json", icon: "fa-file-import", label: "นำเข้า DSD JSON", accentColor: "text-emerald-300" },
             { href: "/admin/export-json", icon: "fa-file-code", label: "ส่งออก DSD JSON", accentColor: "text-[#F5C451]" },
             { href: "/admin/deployments", icon: "fa-map-location-dot", label: "เครือข่ายทั่วประเทศ", badgeKey: "newDeployments", accentColor: "text-amber-300", superAdminOnly: true },
             { href: "/admin/officers", icon: "fa-user-shield", label: "จัดการเจ้าหน้าที่" },

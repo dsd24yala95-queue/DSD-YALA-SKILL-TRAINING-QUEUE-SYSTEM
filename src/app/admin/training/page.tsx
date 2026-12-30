@@ -175,12 +175,20 @@ export default function AdminTrainingPage() {
                     </p>
                 </div>
 
-                <button
-                    onClick={openAdd}
-                    className="flex items-center justify-center gap-2 px-5 py-2.5 bg-gradient-to-r from-[#6366F1] to-[#4F46E5] hover:from-[#4F46E5] hover:to-[#4338CA] text-white rounded-2xl text-xs sm:text-sm font-bold shadow-md shadow-indigo-500/20 transition-all active:scale-95 shrink-0"
-                >
-                    <i className="fa-solid fa-plus"></i> เพิ่มหลักสูตรอบรมใหม่
-                </button>
+                <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+                    <Link
+                        href="/admin/import-json?tab=master&type=training"
+                        className="flex items-center justify-center gap-2 px-4 py-2.5 bg-white hover:bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-2xl text-xs sm:text-sm font-bold shadow-xs transition-all active:scale-95"
+                    >
+                        <i className="fa-solid fa-file-import"></i> นำเข้า JSON
+                    </Link>
+                    <button
+                        onClick={openAdd}
+                        className="flex items-center justify-center gap-2 px-5 py-2.5 bg-gradient-to-r from-[#6366F1] to-[#4F46E5] hover:from-[#4F46E5] hover:to-[#4338CA] text-white rounded-2xl text-xs sm:text-sm font-bold shadow-md shadow-indigo-500/20 transition-all active:scale-95 shrink-0"
+                    >
+                        <i className="fa-solid fa-plus"></i> เพิ่มหลักสูตรอบรมใหม่
+                    </button>
+                </div>
             </div>
 
             {/* Summary Counters */}

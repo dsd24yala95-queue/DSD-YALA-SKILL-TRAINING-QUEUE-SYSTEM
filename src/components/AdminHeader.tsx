@@ -24,6 +24,7 @@ const PATH_MAP: Record<string, PageMeta> = {
     "/admin/news": { label: "จัดการข่าวสารและประกาศ", icon: "fa-newspaper", category: "การสื่อสาร" },
     "/admin/analytics": { label: "สถิติและวิเคราะห์เชิงลึก", icon: "fa-chart-line", category: "รายงานและระบบ" },
     "/admin/report": { label: "รายงานสถิติและส่งออกข้อมูล", icon: "fa-file-lines", category: "รายงานและระบบ" },
+    "/admin/import-json": { label: "นำเข้าข้อมูลมาตรฐานกรมฯ (DSD JSON)", icon: "fa-file-import", category: "รายงานและระบบ" },
     "/admin/export-json": { label: "ส่งออกข้อมูลมาตรฐานกรมฯ (DSD JSON)", icon: "fa-file-code", category: "รายงานและระบบ" },
     "/admin/officers": { label: "จัดการบัญชีเจ้าหน้าที่ & สิทธิ์", icon: "fa-user-shield", category: "รายงานและระบบ" },
 };
